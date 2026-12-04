@@ -1,5 +1,11 @@
 [
   {
+    "slug": "sha256",
+    "title": "SHA-256 and Bitcoin mining",
+    "summary": "Watch a message get padded, expanded and scrambled through 64 rounds, then mine a toy blockchain with the result.",
+    "url": "sha256/"
+  },
+  {
     "slug": "thick-lens",
     "title": "Thick lens bench",
     "summary": "Trace rays through a two-surface lens and find its equivalent power, vertex powers, principal planes and nodal points.",

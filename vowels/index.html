@@ -7,9 +7,9 @@
   <link rel="stylesheet" href="../css/style.css">
   <style>
     :root { --ref: var(--blue); --heard: var(--fg); }
-    .bench { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px; margin-top: 8px; }
-    .stack { display: grid; gap: 14px; grid-template-rows: 1fr 1fr; }
-    .card-box { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; min-width: 0; }
+    .bench { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 36px; margin-top: 22px; }
+    .stack { display: grid; gap: 28px; grid-template-rows: 1fr 1fr; }
+    .card-box { min-width: 0; }
     .card-box h3 { font-size: 1rem; margin: 0 0 6px; }
     .card-box canvas { display: block; width: 100%; }
     #chart { aspect-ratio: 5 / 4; touch-action: none; cursor: crosshair; }
@@ -21,7 +21,7 @@
     .dot.knob { background: var(--accent); }
     .dot.heard { border: 2px solid var(--heard); }
     .dot.ref { background: none; color: var(--ref); width: auto; height: auto; font-weight: 600; }
-    .knobs { margin-top: 14px; display: grid; gap: 10px; }
+    .knobs { margin-top: 32px; display: grid; gap: 10px; }
     label.knob { display: grid; grid-template-columns: 5em 1fr 5.5em; flex-direction: unset; align-items: center; gap: 12px; font-size: 0.95rem; }
     label.knob input { width: 100%; accent-color: var(--accent); touch-action: none; }
     label.knob output { font-variant-numeric: tabular-nums; text-align: right; color: var(--muted); }

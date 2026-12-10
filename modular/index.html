@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="../css/style.css">
   <script src="../js/projects.js" defer></script>
   <style>
-    :root { --hi: var(--accent); --hi2: #1668b0; }
+    :root { --hi: var(--accent); --hi2: var(--blue); }
     .unit { padding: 8px 0 24px; border-bottom: 1px solid var(--border); }
     .unit:last-of-type { border-bottom: 0; }
     .unit > h2 { font-size: 1.4rem; margin: 24px 0 4px; }
@@ -22,7 +22,7 @@
     .num { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 2.5em; display: inline-block; color: var(--fg); }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
     .big { font-size: 1.4rem; font-weight: 600; margin: 0 0 4px; }
-    .err { color: #b3261e; font-size: 0.85rem; }
+    .err { color: var(--danger); font-size: 0.85rem; }
     .clock-row { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; }
     .clock-row svg text { font-family: inherit; }
     .scroll { overflow-x: auto; }
@@ -30,8 +30,8 @@
     table.t td, table.t th { padding: 3px 9px; text-align: right; border-bottom: 1px solid var(--border); }
     table.t th { color: var(--muted); font-weight: 400; }
     table.t tr.final td { background: var(--code-bg); color: var(--accent); font-weight: 600; }
-    table.mult td.one { background: var(--accent); color: #fff; }
-    table.mult td.dim, table.mult th.dim { color: #b9ae9b; }
+    table.mult td.one { background: var(--accent); color: var(--on-accent); }
+    table.mult td.dim, table.mult th.dim { color: var(--dim); }
     .steps div { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92rem; padding: 2px 0; }
     .toc { color: var(--muted); font-size: 0.95rem; }
   </style>
@@ -153,7 +153,7 @@
       for (let i = 0; i < n; i++) {
         const t = 2 * Math.PI * i / n - Math.PI / 2, x = 130 + 100 * Math.cos(t), y = 130 + 100 * Math.sin(t), on = i === r;
         s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${on ? 16 : 12}" fill="${on ? acc : card}" stroke="${on ? acc : border}"/>`;
-        s += `<text x="${x.toFixed(1)}" y="${(y + 5).toFixed(1)}" text-anchor="middle" font-size="13" fill="${on ? '#fff' : fg}">${i}</text>`;
+        s += `<text x="${x.toFixed(1)}" y="${(y + 5).toFixed(1)}" text-anchor="middle" font-size="13" fill="${on ? css('--on-accent') : fg}">${i}</text>`;
       }
       const t = 2 * Math.PI * r / n - Math.PI / 2;
       s += `<line x1="130" y1="130" x2="${(130 + 70 * Math.cos(t)).toFixed(1)}" y2="${(130 + 70 * Math.sin(t)).toFixed(1)}" stroke="${acc}" stroke-width="2"/>`;
@@ -180,7 +180,7 @@
     function renderEuclid() {
       const { a, b, steps, shown } = E;
       const sc = Math.min(680 / a, 220 / b), W = a * sc, H = b * sc;
-      const cols = [[css('--accent'), '#f3dccd'], ['#1668b0', '#d6e6f5']];
+      const cols = [[css('--accent'), css('--accent-bg')], [css('--blue'), css('--blue-bg')]];
       $('u2rect').setAttribute('viewBox', `0 0 700 ${Math.ceil(H + 20)}`);
       let s = `<rect x="10" y="10" width="${W.toFixed(1)}" height="${H.toFixed(1)}" fill="none" stroke="${css('--border')}" stroke-width="1.5"/>`;
       let ox = 0, oy = 0, w = a, h = b;

@@ -8,11 +8,11 @@
   <script src="../js/projects.js" defer></script>
   <style>
     :root {
-      --c1: var(--accent); --c1bg: #f3dccd;
-      --c2: #1668b0;       --c2bg: #d6e6f5;
-      --c3: #2f7d4f;       --c3bg: #d9ecd9;
-      --c4: #7a4fa3;       --c4bg: #e7dcf2;
-      --bad: #b3261e;      --dur: 450ms;
+      --c1: var(--accent); --c1bg: var(--accent-bg);
+      --c2: var(--blue);   --c2bg: var(--blue-bg);
+      --c3: var(--green);  --c3bg: var(--green-bg);
+      --c4: var(--violet); --c4bg: var(--violet-bg);
+      --bad: var(--danger);      --dur: 450ms;
     }
     .unit { padding: 8px 0 24px; border-bottom: 1px solid var(--border); }
     .unit:last-of-type { border-bottom: 0; }
@@ -44,7 +44,7 @@
     .by { display: inline-block; padding: 0 2px; border-radius: 3px; opacity: 0; animation: pop 0.35s forwards; animation-delay: var(--d, 0s); }
     .by.m { background: var(--c1bg); color: var(--c1); }
     .by.one { background: var(--c2bg); color: var(--c2); font-weight: 700; }
-    .by.z { color: #b9ae9b; }
+    .by.z { color: var(--dim); }
     .by.len { background: var(--c3bg); color: var(--c3); }
     @keyframes pop { from { opacity: 0; transform: translateY(-7px) scale(0.85); } to { opacity: 1; transform: none; } }
     .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.85rem; color: var(--muted); margin-top: 12px; }
@@ -55,7 +55,7 @@
     .wgrid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; min-width: 620px; }
     .wc { border: 1px solid var(--border); border-radius: 5px; padding: 1px 2px 3px; text-align: center; font-size: 0.78rem; background: var(--bg); transition: background 0.2s, border-color 0.2s; }
     .wc small { display: block; color: var(--muted); font-size: 0.62rem; line-height: 1.3; }
-    .wc.todo span { color: #d5cab4; }
+    .wc.todo span { color: var(--dim); }
     .wc.cur { border-color: var(--fg); box-shadow: 0 0 0 1px var(--fg); background: var(--card); }
     .wc.s16 { background: var(--c1bg); border-color: var(--c1); }
     .wc.s15 { background: var(--c2bg); border-color: var(--c2); }
@@ -103,7 +103,7 @@
     .mb div { display: flex; gap: 1px; }
     .mb button { width: 13px; height: 20px; padding: 0; border: 1px solid var(--border); border-radius: 2px; background: var(--bg); color: var(--fg); font: inherit; font-size: 0.7rem; cursor: pointer; }
     .mb button:hover { border-color: var(--accent); }
-    .mb button.flip { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .mb button.flip { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
     .pair { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; font-size: 0.85rem; margin: 12px 0; }
     .pair .mono { overflow-wrap: anywhere; font-size: 0.8rem; }
     .dgrid { display: grid; grid-template-columns: repeat(64, 1fr); gap: 1px; }
@@ -132,7 +132,7 @@
     /* 7. chain */
     .chain { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(158px, 1fr)); }
     .cb { border: 2px solid var(--c3); border-radius: 8px; padding: 8px 9px; background: var(--c3bg); font-size: 0.78rem; transition: background 0.3s, border-color 0.3s; min-width: 0; }
-    .cb.bad { border-color: var(--bad); background: #f9e4e1; }
+    .cb.bad { border-color: var(--bad); background: var(--danger-bg); }
     .cb.mining { border-color: var(--c2); background: var(--c2bg); }
     .cb h3 { margin: 0 0 4px; font-size: 0.9rem; }
     .cb input[type=text] { width: 100%; padding: 3px 6px; font-size: 0.8rem; margin-bottom: 5px; }
@@ -191,7 +191,7 @@
         <div class="legend">
           <span><span class="tag b1 k1">6f</span> message</span>
           <span><span class="tag b2 k2">80</span> the 1 bit</span>
-          <span><span class="tag" style="color:#b9ae9b">00</span> zero padding</span>
+          <span><span class="tag" style="color:var(--dim)">00</span> zero padding</span>
           <span><span class="tag b3 k3">28</span> length in bits</span>
         </div>
         <p class="closeup" id="closeup"></p>
@@ -565,6 +565,14 @@
       box.innerHTML = '';
       regEls = T.blocks[blk].states[rnd.t].map((v, i) => box.appendChild(mkReg(v, i)));
     }
+    // Bit-history colors come from the site theme.
+    const themeRgb = (name) => {
+      const g = document.createElement('canvas').getContext('2d');
+      g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      g.fillRect(0, 0, 1, 1);
+      return g.getImageData(0, 0, 1, 1).data;
+    };
+    const HIST = { todo: themeRgb('--code-bg'), off: themeRgb('--card'), on: themeRgb('--fg'), cur: themeRgb('--accent') };
     function drawHist() {
       const ctx = $('hist').getContext('2d'), img = ctx.createImageData(256, 65), S = T.blocks[blk].states, px = img.data;
       for (let r = 0; r < 65; r++) {
@@ -573,9 +581,8 @@
           const v = S[r][w];
           for (let b = 0; b < 32; b++) {
             const o = (r * 256 + w * 32 + b) * 4, on = (v >>> (31 - b)) & 1;
-            if (!shown) { px[o] = 240; px[o + 1] = 233; px[o + 2] = 217; }
-            else if (on) { px[o] = cur ? 164 : 43; px[o + 1] = cur ? 85 : 38; px[o + 2] = cur ? 43 : 32; }
-            else { px[o] = 253; px[o + 1] = 250; px[o + 2] = 243; }
+            const c = !shown ? HIST.todo : on ? (cur ? HIST.cur : HIST.on) : HIST.off;
+            px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2];
             px[o + 3] = 255;
           }
         }

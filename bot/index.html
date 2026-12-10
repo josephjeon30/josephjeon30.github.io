@@ -6,7 +6,7 @@
   <title>Bot from scratch: project map</title>
   <link rel="stylesheet" href="../css/style.css">
   <style>
-    :root { --built: #2f7d4f; --built-bg: #d9ecd9; --partly: #a4552b; --partly-bg: #f3dccd; }
+    :root { --built: var(--green); --built-bg: var(--green-bg); --partly: var(--accent); --partly-bg: var(--accent-bg); }
     .card-box { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
     .scroll { overflow-x: auto; }
     #map { display: block; width: 100%; min-width: 720px; height: auto; }
@@ -30,7 +30,7 @@
     .partly .mark { stroke: var(--partly); fill: var(--card); }
     .partly .mark-half { fill: var(--partly); stroke: none; }
     .planned .mark { stroke: var(--muted); fill: var(--card); }
-    .edge { fill: none; stroke: #b3a892; stroke-width: 1.6; }
+    .edge { fill: none; stroke: var(--dim); stroke-width: 1.6; }
     .edge.on { stroke: var(--fg); stroke-width: 2.4; }
     .edge-label { font-size: 11.5px; fill: var(--muted); font-style: italic; }
     svg text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -78,9 +78,9 @@
         </svg>
       </div>
       <div class="legend">
-        <span><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.5" fill="#2f7d4f" stroke="#2f7d4f" stroke-width="1.5"/></svg>built</span>
-        <span><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.5" fill="#fdfaf3" stroke="#a4552b" stroke-width="1.5"/><path d="M7,1.5 A5.5,5.5 0 0 0 7,12.5 z" fill="#a4552b"/></svg>partly built</span>
-        <span><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.5" fill="#fdfaf3" stroke="#7b7061" stroke-width="1.5"/></svg>planned</span>
+        <span><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.5" style="fill:var(--built);stroke:var(--built)" stroke-width="1.5"/></svg>built</span>
+        <span><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.5" style="fill:var(--card);stroke:var(--partly)" stroke-width="1.5"/><path d="M7,1.5 A5.5,5.5 0 0 0 7,12.5 z" style="fill:var(--partly)"/></svg>partly built</span>
+        <span><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.5" style="fill:var(--card);stroke:var(--muted)" stroke-width="1.5"/></svg>planned</span>
       </div>
     </div>
 

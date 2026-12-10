@@ -6,7 +6,7 @@
   <title>Feature pipeline</title>
   <link rel="stylesheet" href="../css/style.css">
   <style>
-    :root { --cool: #1668b0; --bar: #d9cdb6; }
+    :root { --cool: var(--blue); --bar: var(--dim); }
     .card-box { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; min-width: 0; margin-top: 14px; }
     .card-box h3 { font-size: 1rem; margin: 0 0 6px; display: flex; gap: 8px; align-items: baseline; }
     .step { color: var(--accent); font-variant-numeric: tabular-nums; }
@@ -88,14 +88,14 @@
 
     <div class="card-box">
       <h3><span class="step">5</span> Log-mel spectrogram</h3>
-      <canvas id="logmel" class="time" role="img" aria-label="Log-mel spectrogram: time across, frequency up, darker is louder"></canvas>
-      <p class="cap">Stage 4's bars for every frame, stood on end and laid side by side. Darker is louder.</p>
+      <canvas id="logmel" class="time" role="img" aria-label="Log-mel spectrogram: time across, frequency up, brighter is louder"></canvas>
+      <p class="cap">Stage 4's bars for every frame, stood on end and laid side by side. Brighter is louder.</p>
     </div>
 
     <div class="card-box">
       <h3><span class="step">6</span> MFCCs</h3>
       <canvas id="mfcc" class="time" role="img" aria-label="MFCCs over time, coefficient 1 at the bottom"></canvas>
-      <p class="cap">Each frame's shape as a few numbers. <span style="color:var(--accent)">Brown</span> is positive, <span style="color:var(--cool)">blue</span> negative. The first coefficient (overall loudness) is left out.</p>
+      <p class="cap">Each frame's shape as a few numbers. <span style="color:var(--accent)">Orange</span> is positive, <span style="color:var(--cool)">blue</span> negative. The first coefficient (overall loudness) is left out.</p>
     </div>
 
     <div class="card-box knobs">
@@ -114,7 +114,7 @@
         <li><strong>Mel bands and a log.</strong> Those frequencies are pooled into triangular bands, narrow at the bottom and wide at the top, the way the ear resolves pitch. Taking the log matches how loudness is heard, and turns "twice as loud" into a fixed offset.</li>
         <li><strong>MFCCs.</strong> A cosine transform asks how much each frame's curve looks like a slow wave, then a faster one, and so on. Keeping the first 13 keeps the broad shape, set by the mouth, and drops the fine ripple, set by the pitch. Slide "MFCCs kept" down and watch the line in stage 4 lose detail.</li>
       </ol>
-      <p><strong>Reading sibilants.</strong> A hiss has no pitch, so its spectrum is a broad hump with no comb of harmonics, and it shows as a ragged patch high in the spectrogram. Where the hump sits tells the sibilants apart: “s” is highest, mostly above 4,000 Hz, and “sh” reaches lower, starting around 2,500 Hz. The readout under the knobs gives the frequency each frame's energy is centered on: about 7,000 Hz for this “s” and a little over 4,000 Hz for the “sh”. “z” and “zh” are the same two hisses with the voice left on, which adds a thin dark band at the very bottom. The sibilant demo ends with an “s” sliding down into “sh”.</p>
+      <p><strong>Reading sibilants.</strong> A hiss has no pitch, so its spectrum is a broad hump with no comb of harmonics, and it shows as a ragged patch high in the spectrogram. Where the hump sits tells the sibilants apart: “s” is highest, mostly above 4,000 Hz, and “sh” reaches lower, starting around 2,500 Hz. The readout under the knobs gives the frequency each frame's energy is centered on: about 7,000 Hz for this “s” and a little over 4,000 Hz for the “sh”. “z” and “zh” are the same two hisses with the voice left on, which adds a thin bright band at the very bottom. The sibilant demo ends with an “s” sliding down into “sh”.</p>
       <p>The spectrogram is what a neural recognizer reads; the MFCCs are what simpler methods such as template matching compare.</p>
     </section>
 
@@ -321,9 +321,17 @@
     function timeX(t, w) { return PADL + (w - PADL - PADR) * t / seconds(); }
     function frameTime(f) { return (f * result.hop + result.frameLen / 2) / RATE; }   // center of frame f
     function mix(a, b, u) { return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]; }
-    var PAPER = [253, 250, 243], BROWN = [164, 85, 43], INK = [43, 38, 32], BLUE = [22, 104, 176];
-    function loudness(u) { u = Math.max(0, Math.min(1, u)); return u < 0.55 ? mix(PAPER, BROWN, u / 0.55) : mix(BROWN, INK, (u - 0.55) / 0.45); }
-    function signed(u) { u = Math.max(-1, Math.min(1, u)); return u < 0 ? mix(PAPER, BLUE, -u) : mix(PAPER, BROWN, u); }
+    // Heatmap colors come from the site theme: the panel color for "nothing", up to the text color for "most".
+    function rgb(name) {
+      var g = document.createElement("canvas").getContext("2d");
+      g.fillStyle = color(name); g.fillRect(0, 0, 1, 1);
+      var d = g.getImageData(0, 0, 1, 1).data;
+      return [d[0], d[1], d[2]];
+    }
+    var BASE = rgb("--card"), WARM = rgb("--accent"), PEAK = rgb("--fg"), COOL = rgb("--cool");
+    function loudness(u) { u = Math.max(0, Math.min(1, u)); return u < 0.55 ? mix(BASE, WARM, u / 0.55) : mix(WARM, PEAK, (u - 0.55) / 0.45); }
+    function signed(u) { u = Math.max(-1, Math.min(1, u)); u = Math.sign(u) * Math.pow(Math.abs(u), 0.6);   // lift small values so they show
+      return u < 0 ? mix(BASE, COOL, -u) : mix(BASE, WARM, u); }
 
     function cursor(g, w, top, bottom) {
       var x = timeX(frameTime(frame), w);
@@ -336,7 +344,7 @@
       var pw = c.w - PADL - PADR, peak = 1e-6, i;
       for (i = 0; i < clip.length; i++) peak = Math.max(peak, Math.abs(clip[i]));
       var a = timeX(frame * result.hop / RATE, c.w), b = timeX((frame * result.hop + result.frameLen) / RATE, c.w);
-      g.fillStyle = "rgba(164, 85, 43, 0.22)"; g.fillRect(a, top, Math.max(b - a, 2), base - top);
+      g.fillStyle = color("--accent-bg"); g.fillRect(a, top, Math.max(b - a, 2), base - top);
       g.strokeStyle = C.accent; g.beginPath();
       for (var px = 0; px < pw; px++) {      // one vertical stroke per pixel: the range of samples it covers
         var s0 = Math.floor(px / pw * clip.length), s1 = Math.max(s0 + 1, Math.floor((px + 1) / pw * clip.length)), lo = 1, hi = -1;

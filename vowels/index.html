@@ -6,7 +6,7 @@
   <title>Vowel knobs</title>
   <link rel="stylesheet" href="../css/style.css">
   <style>
-    :root { --ref: #1668b0; --heard: #4a4338; }
+    :root { --ref: var(--blue); --heard: var(--fg); }
     .bench { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px; margin-top: 8px; }
     .stack { display: grid; gap: 14px; grid-template-rows: 1fr 1fr; }
     .card-box { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; min-width: 0; }
@@ -27,7 +27,7 @@
     label.knob output { font-variant-numeric: tabular-nums; text-align: right; color: var(--muted); }
     .knob-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
     .toggle { background: var(--card); color: var(--fg); border: 1px solid var(--border); border-radius: 6px; padding: 6px 14px; font: inherit; font-size: 0.9rem; cursor: pointer; }
-    .toggle[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .toggle[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
     .how pre { font-size: 0.85rem; }
     @media (max-width: 800px) { .bench { grid-template-columns: 1fr; } }
   </style>

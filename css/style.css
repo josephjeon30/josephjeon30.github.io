@@ -1,13 +1,22 @@
 :root {
-  /* Light beige theme */
-  --bg: #f8f3e8;
-  --fg: #2b2620;
-  --muted: #7b7061;
-  --accent: #a4552b;
-  --card: #fdfaf3;
-  --border: #e4dac6;
-  --code-bg: #f0e9d9;
-  color-scheme: light;
+  /* Deep purple theme: white text on #390D6F */
+  --bg: #390D6F;
+  --fg: #ffffff;
+  --muted: #c9b8e6;       /* secondary text */
+  --accent: #f4a877;      /* links, highlights, primary buttons */
+  --on-accent: #2a0a52;   /* text on an accent-colored background */
+  --card: #45197f;        /* panels, slightly lighter than the page */
+  --border: #63399f;
+  --code-bg: #2b0855;     /* code and inputs, slightly darker than the page */
+  --danger: #ff8f8f;
+  /* Tints for charts and highlights on the dark background */
+  --blue: #7cc4ff;   --blue-bg: rgba(124, 196, 255, 0.18);
+  --green: #7fdca4;  --green-bg: rgba(127, 220, 164, 0.18);
+  --violet: #d7a6ff; --violet-bg: rgba(215, 166, 255, 0.2);
+  --accent-bg: rgba(244, 168, 119, 0.2);
+  --danger-bg: rgba(255, 143, 143, 0.16);
+  --dim: #9a82c8;         /* de-emphasized text and placeholders */
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -67,7 +76,7 @@ pre { background: var(--code-bg); padding: 14px; border-radius: 8px; overflow-x:
 
 .run-btn {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   border: 0;
   border-radius: 6px;
   padding: 8px 14px;
@@ -90,6 +99,17 @@ footer { padding: 48px 0; color: var(--muted); font-size: 0.9rem; }
 .py-cell .CodeMirror-gutters { background: var(--code-bg); border-right: 1px solid var(--border); }
 .py-cell .CodeMirror-linenumber { color: var(--muted); }
 .py-cell .CodeMirror-cursor { border-left-color: var(--fg); }
+/* The editor's built-in syntax colors assume a white page; these suit the dark one.
+   (.cm-s-default is doubled up so these win over the editor's own stylesheet.) */
+.CodeMirror { color: var(--fg); }
+.CodeMirror.cm-s-default .cm-keyword, .CodeMirror.cm-s-default .cm-operator { color: var(--violet); }
+.CodeMirror.cm-s-default .cm-string, .CodeMirror.cm-s-default .cm-string-2 { color: var(--green); }
+.CodeMirror.cm-s-default .cm-number, .CodeMirror.cm-s-default .cm-atom { color: var(--accent); }
+.CodeMirror.cm-s-default .cm-comment { color: var(--dim); font-style: italic; }
+.CodeMirror.cm-s-default .cm-def, .CodeMirror.cm-s-default .cm-builtin, .CodeMirror.cm-s-default .cm-variable-2, .CodeMirror.cm-s-default .cm-variable-3 { color: var(--blue); }
+.CodeMirror.cm-s-default .cm-variable, .CodeMirror.cm-s-default .cm-property, .CodeMirror.cm-s-default .cm-meta { color: var(--fg); }
+.CodeMirror div.CodeMirror-selected, .CodeMirror-focused div.CodeMirror-selected { background: var(--border); }
+.CodeMirror .CodeMirror-matchingbracket { color: var(--fg); outline: 1px solid var(--accent); }
 .py-bar { display: flex; gap: 8px; padding: 6px 8px; border-top: 1px solid var(--border); }
 .py-run {
   background: var(--card); color: var(--fg); border: 1px solid var(--border);
@@ -100,7 +120,7 @@ footer { padding: 48px 0; color: var(--muted); font-size: 0.9rem; }
 .py-output:empty { display: none; }
 .py-output { border-top: 1px solid var(--border); padding: 10px 12px; background: var(--card); }
 .py-output pre { margin: 0; padding: 0; background: none; white-space: pre-wrap; color: var(--fg); }
-.py-output pre.py-stderr { color: #d73a49; }
+.py-output pre.py-stderr { color: var(--danger); }
 .py-output img { margin-top: 6px; margin-bottom: 6px; background: #fff; border-radius: 6px; }
 
 /* Blog */
@@ -134,7 +154,7 @@ input[type=text], input[type=password], select, .editor textarea {
 input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 .form .run-btn { align-self: flex-start; }
 .form-msg { margin: 0; min-height: 1.4em; font-size: 0.9rem; color: var(--muted); }
-.form-msg.error { color: #d73a49; }
+.form-msg.error { color: var(--danger); }
 .link-btn { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; }
 nav .link-btn { color: var(--muted); text-decoration: none; }
 .editor-top { display: flex; align-items: flex-end; gap: 12px; }
@@ -158,7 +178,7 @@ nav .link-btn { color: var(--muted); text-decoration: none; }
 .manage-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 16px; }
 .manage-head h1 { margin: 0; }
 .as-link { display: inline-block; text-decoration: none; }
-a.run-btn.as-link { color: #fff; }
+a.run-btn.as-link { color: var(--on-accent); }
 #search {
   width: 100%; margin-top: 16px; font: inherit; color: var(--fg); background: var(--card);
   border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px;
@@ -170,7 +190,7 @@ a.run-btn.as-link { color: #fff; }
 .manage-summary { color: var(--muted); font-size: 0.9rem; margin-top: 2px; }
 .manage-info .post-meta { overflow-wrap: anywhere; }
 .manage-actions { display: flex; gap: 6px; flex-shrink: 0; }
-.py-run.danger:hover:not(:disabled) { border-color: #d73a49; color: #d73a49; }
+.py-run.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--danger); }
 @media (max-width: 560px) {
   .manage-item { flex-direction: column; align-items: flex-start; gap: 8px; }
 }

@@ -1,0 +1,26 @@
+{
+  "title": "Vowel knobs",
+  "intro": "A synthetic voice made from a buzz and four resonators. Hold and drag on the chart or a slider to hear the vowel change.",
+  "chart": {
+    "heading": "Vowel chart",
+    "knobs": "knobs",
+    "heard": "heard back by the formant tracker",
+    "ref": "textbook averages, men"
+  },
+  "wave": {
+    "heading": "Waveform, 40 ms",
+    "caption": "One burst of ringing per pitch period."
+  },
+  "spectrum": {
+    "heading": "Spectrum",
+    "caption": "Spikes are pitch harmonics; the line is the filter that shapes them."
+  },
+  "hint": "Sound plays while you hold. Space or Sustain keeps it on.",
+  "how": {
+    "heading": "How it works",
+    "p1": "The voice is two short loops. The first is the vocal cords: a click at the start of every pitch period, rounded off by a leaky running sum. The second is one formant: each output is the input plus an echo of the last two outputs, and the two echo weights decide which frequency rings.",
+    "p2": "The source is passed through four of those resonators in a row. F1 and F2 are the knobs; F3 and F4 are fixed at 2500 and 3500 Hz. F1 follows how open the mouth is and F2 how far forward the tongue sits, which is why a plot of the two is the phonetician's vowel chart.",
+    "p3": "The ring on the chart is the reverse problem. A formant tracker gets only the sound, fits the same echo equation to it by linear prediction, and solves for where the resonances must be. It is accurate at low pitch and drifts as the pitch rises, because a higher voice has fewer harmonics to outline the filter. Raise the pitch past about 200 Hz and watch it slip."
+  },
+  "mapLink": "Where this fits: the bot project map"
+}

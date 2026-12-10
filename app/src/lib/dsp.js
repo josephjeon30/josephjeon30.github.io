@@ -210,4 +210,4 @@ var DSP = (function () {
   };
 })();
 
-if (typeof module !== "undefined") module.exports = DSP;
+export default DSP;

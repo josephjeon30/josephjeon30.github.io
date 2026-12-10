@@ -1,0 +1,33 @@
+import type { ReactNode } from 'react'
+import { createRoot } from 'react-dom/client'
+
+import '@/styles.css'
+
+import { ContentProvider } from './content'
+import { EditBar } from './EditBar'
+
+export function Layout({ wide = false, children }: { wide?: boolean; children: ReactNode }) {
+  return (
+    <div className={`mx-auto px-4 ${wide ? 'max-w-[1200px]' : 'max-w-[760px]'}`}>
+      <nav className="flex items-center justify-between py-6">
+        <a href="/" className="font-head text-[1.15rem] font-semibold text-ink no-underline">calybri</a>
+        <ul className="m-0 flex list-none gap-5 p-0">
+          <li><a href="/" className="text-muted no-underline hover:text-accent">Home</a></li>
+          <li><a href="/projects/" className="text-muted no-underline hover:text-accent">Projects</a></li>
+        </ul>
+      </nav>
+      {children}
+      <footer className="py-12 text-[0.9rem] text-muted">© 2026 calybri</footer>
+    </div>
+  )
+}
+
+/** Start a page: the text files it uses, then the page itself. */
+export function mount(page: ReactNode, content: Record<string, unknown>) {
+  createRoot(document.getElementById('root') as HTMLElement).render(
+    <ContentProvider initial={content}>
+      {page}
+      <EditBar />
+    </ContentProvider>,
+  )
+}

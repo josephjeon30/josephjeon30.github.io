@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+/* The site is always dark, whatever the system setting: <html class="dark"> switches on
+   the dark: variants that the Liquid Glass components use. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-page: #390D6F;
+  --color-ink: #ffffff;
+  --color-muted: #c9b8e6;
+  --color-accent: #f4a877;
+  --color-on-accent: #2a0a52;
+  --color-rule: #63399f;
+  --color-well: #2b0855;
+  --color-dim: #9a82c8;
+  --color-sky: #7cc4ff;
+  --font-head: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* In the base layer so that utility classes on an element can override these. */
+@layer base {
+  html { background: var(--color-page); color: var(--color-ink); color-scheme: dark; }
+  body { margin: 0; font: 17px/1.6 var(--font-sans); }
+  h1, h2, h3 { font-family: var(--font-head); font-weight: 600; letter-spacing: -0.01em; }
+  a { color: var(--color-accent); }
+}
+
+/* Edit mode: every editable piece of text gets a dashed outline. */
+[contenteditable] { outline: 1px dashed var(--color-accent); outline-offset: 3px; border-radius: 2px; cursor: text; }
+[contenteditable]:focus { outline-style: solid; }

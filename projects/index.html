@@ -1,53 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Projects</title>
-  <link rel="stylesheet" href="../css/style.css">
-  <script src="../js/projects.js"></script>
+  <script type="module" crossorigin src="/assets/projects-DLbZBHJo.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/Layout-Bwb8B_-K.js">
+  <link rel="modulepreload" crossorigin href="/assets/projects-Dm9B_7w0.js">
+  <link rel="stylesheet" crossorigin href="/assets/Layout-CyNWvoQV.css">
 </head>
 <body>
-  <div class="wrap">
-    <nav>
-      <a class="name" href="../">calybri</a>
-      <ul>
-        <li><a href="../">Home</a></li>
-        <li><a href="./">Projects</a></li>
-      </ul>
-    </nav>
-
-    <header class="hero">
-      <h1 id="title">Projects</h1>
-      <p id="summary"></p>
-    </header>
-
-    <!-- /projects/ lists every project; /projects/?p=slug shows one -->
-    <section id="all" hidden><div data-project-cards></div></section>
-    <section id="posts" hidden></section>
-
-    <footer id="back" hidden><a href="./">← All projects</a></footer>
-  </div>
-
-  <script>
-    (function () {
-      var slug = new URLSearchParams(location.search).get("p");
-      if (!slug) {
-        document.getElementById("all").hidden = false;
-        return;
-      }
-      document.getElementById("back").hidden = false;
-      var titleEl = document.getElementById("title");
-      titleEl.textContent = "Loading…";
-      Projects.load().then(function (data) {
-        var project = data.projects.find(function (p) { return p.slug === slug; });
-        if (!project) { titleEl.textContent = "Project not found"; return; }
-        document.title = project.title;
-        titleEl.textContent = project.title;
-        document.getElementById("summary").textContent = project.summary || "";
-        // The blog is archived, so the project's post list (section#posts) stays hidden.
-      }).catch(function () { titleEl.textContent = "Couldn't load project"; });
-    })();
-  </script>
+  <div id="root"></div>
 </body>
 </html>

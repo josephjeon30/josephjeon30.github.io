@@ -1,5 +1,11 @@
 [
   {
+    "slug": "vowel-knobs",
+    "title": "Vowel knobs",
+    "summary": "Shape a synthetic voice with two formant knobs and hear the vowel change as you drag.",
+    "url": "vowels/"
+  },
+  {
     "slug": "sha256",
     "title": "SHA-256 and Bitcoin mining",
     "summary": "Watch a message get padded, expanded and scrambled through 64 rounds, then mine a toy blockchain with the result.",

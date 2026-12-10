@@ -6,6 +6,12 @@
     "url": "bot/"
   },
   {
+    "slug": "feature-pipeline",
+    "title": "Feature pipeline",
+    "summary": "Follow a sound through framing, spectrum, mel bands and MFCCs: the numbers a speech recognizer reads.",
+    "url": "features/"
+  },
+  {
     "slug": "vowel-knobs",
     "title": "Vowel knobs",
     "summary": "Shape a synthetic voice with two formant knobs and hear the vowel change as you drag.",

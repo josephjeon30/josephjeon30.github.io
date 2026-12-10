@@ -1,5 +1,11 @@
 [
   {
+    "slug": "bot-from-scratch",
+    "title": "Bot from scratch",
+    "summary": "Map of a talking creature built with no outside models: what it hears, feels, learns and says, and which parts exist so far.",
+    "url": "bot/"
+  },
+  {
     "slug": "vowel-knobs",
     "title": "Vowel knobs",
     "summary": "Shape a synthetic voice with two formant knobs and hear the vowel change as you drag.",

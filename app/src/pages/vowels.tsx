@@ -11,6 +11,7 @@ import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider'
 import DSP from '@/lib/dsp'
 import { T, useText } from '@/site/content'
 import { Layout, mount } from '@/site/Layout'
+import { themeColor } from '@/site/theme'
 
 import content from '../../../content/vowels.json'
 
@@ -22,7 +23,11 @@ const REF: Record<string, [number, number]> = {
   i: [270, 2290], ɪ: [390, 1990], ɛ: [530, 1840], æ: [660, 1720], ɑ: [730, 1090],
   ɔ: [570, 840], ʊ: [440, 1020], u: [300, 870], ʌ: [640, 1190], ɝ: [490, 1350],
 }
-const C = { ink: '#ffffff', muted: '#c9b8e6', accent: '#f4a877', rule: '#63399f', sky: '#7cc4ff' }
+// Filled in from the site theme when the page starts (see readTheme below).
+const C = { ink: '#ffffff', muted: '#c9b8e6', accent: '#FF8FA3', rule: '#45297D', sky: '#8FB8FF' }
+function readTheme() {
+  for (const name of Object.keys(C) as (keyof typeof C)[]) C[name] = themeColor(name) || C[name]
+}
 const PAD = { l: 46, r: 12, t: 10, b: 34 }
 
 type Knobs = { f1: number; f2: number; pitch: number }
@@ -194,6 +199,7 @@ function Vowels() {
 
   // One update: tell the live voice, synthesize a clip, listen to it, draw everything.
   useEffect(() => {
+    readTheme()
     sendKnobs(false)
     const formants = [knobs.f1, knobs.f2, ...UPPER]
     const x: Float64Array = DSP.synthVowel(formants, knobs.pitch, CLIP)
@@ -284,9 +290,9 @@ function Vowels() {
 
       {/* The controls: glass sliders and one glass button. Pressing a slider also starts the sound. */}
       <div className="mt-10 grid gap-x-9 gap-y-6 min-[800px]:grid-cols-3" onPointerDownCapture={(e) => { if ((e.target as HTMLElement).closest('[data-knob]')) hold(true) }}>
-        <div data-knob><RangeSlider label="F1 (Hz)" min={200} max={1000} step={5} value={knobs.f1} color={C.accent} theme="dark" onChange={(f1) => setKnobs((k) => ({ ...k, f1 }))} /></div>
-        <div data-knob><RangeSlider label="F2 (Hz)" min={600} max={3000} step={10} value={knobs.f2} color={C.accent} theme="dark" onChange={(f2) => setKnobs((k) => ({ ...k, f2 }))} /></div>
-        <div data-knob><RangeSlider label="Pitch (Hz)" min={70} max={300} step={1} value={knobs.pitch} color={C.accent} theme="dark" onChange={(pitch) => setKnobs((k) => ({ ...k, pitch }))} /></div>
+        <div data-knob><RangeSlider label="F1 (Hz)" min={200} max={1000} step={5} value={knobs.f1} color={C.sky} theme="dark" onChange={(f1) => setKnobs((k) => ({ ...k, f1 }))} /></div>
+        <div data-knob><RangeSlider label="F2 (Hz)" min={600} max={3000} step={10} value={knobs.f2} color={C.sky} theme="dark" onChange={(f2) => setKnobs((k) => ({ ...k, f2 }))} /></div>
+        <div data-knob><RangeSlider label="Pitch (Hz)" min={70} max={300} step={1} value={knobs.pitch} color={C.sky} theme="dark" onChange={(pitch) => setKnobs((k) => ({ ...k, pitch }))} /></div>
         <div className="flex flex-wrap items-center gap-3 min-[800px]:col-span-3">
           <GlassButton
             aria-pressed={sustain} onClick={() => setSustain((s) => !s)}

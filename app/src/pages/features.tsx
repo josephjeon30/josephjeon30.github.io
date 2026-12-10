@@ -43,10 +43,10 @@ function Features() {
   const [nMels, setNMels] = useState(40)
   const [nMfcc, setNMfcc] = useState(13)
   const [preemph, setPreemph] = useState(true)
-  const accent = useRef('#f4a877')
+  const [blue, setBlue] = useState('#8FB8FF')   // slider and switch fill; they need a plain color, not a CSS variable
 
   useEffect(() => {
-    accent.current = themeColor('accent') || accent.current
+    setBlue(themeColor('sky') || '#8FB8FF')
     const v = createFeatureView(
       { wave: wave.current!, frame: frame.current!, spectrum: spectrum.current!, bands: bands.current!, logmel: logmel.current!, mfcc: mfcc.current! },
       { onStatus: setStatus, onReadout: setReadout, onRecording: setRecording },
@@ -102,9 +102,9 @@ function Features() {
       <div className="mt-9"><Stage n={6} id="mfcc" canvas={mfcc} height="h-[150px]" time /></div>
 
       <div className="mt-10 grid items-end gap-x-9 gap-y-6 min-[800px]:grid-cols-3">
-        <RangeSlider label="Mel bands" min={10} max={80} step={1} value={nMels} color={accent.current} theme="dark" onChange={setNMels} />
-        <RangeSlider label="MFCCs kept" min={2} max={nMels} step={1} value={Math.min(nMfcc, nMels)} color={accent.current} theme="dark" onChange={setNMfcc} />
-        <Switch label="Pre-emphasis" description="Boost high frequencies before analysis" checked={preemph} color={accent.current} theme="dark" onChange={setPreemph} />
+        <RangeSlider label="Mel bands" min={10} max={80} step={1} value={nMels} color={blue} theme="dark" onChange={setNMels} />
+        <RangeSlider label="MFCCs kept" min={2} max={nMels} step={1} value={Math.min(nMfcc, nMels)} color={blue} theme="dark" onChange={setNMfcc} />
+        <Switch label="Pre-emphasis" description="Boost high frequencies before analysis" checked={preemph} color={blue} theme="dark" onChange={setPreemph} />
       </div>
       <p className="mt-4 mb-0 font-mono text-[0.85rem] text-muted">{readout}</p>
 

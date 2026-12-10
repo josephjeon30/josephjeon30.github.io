@@ -1,20 +1,21 @@
 :root {
-  /* Deep purple theme: white text on #390D6F */
-  --bg: #390D6F;
+  /* Near-black purple with two secondary colors: a soft red for actions and
+     highlights, a soft blue for links and chart lines. */
+  --bg: #1A0638;
   --fg: #ffffff;
   --muted: #c9b8e6;       /* secondary text */
-  --accent: #f4a877;      /* links, highlights, primary buttons */
-  --on-accent: #2a0a52;   /* text on an accent-colored background */
-  --card: #390D6F;        /* panels are flat: the same color as the page */
-  --border: #63399f;
-  --code-bg: #2b0855;     /* code and inputs, slightly darker than the page */
-  --danger: #ff8f8f;
+  --accent: #FF8FA3;      /* red: highlights, primary buttons */
+  --on-accent: #12042A;   /* text on an accent-colored background */
+  --card: #1A0638;        /* panels are flat: the same color as the page */
+  --border: #45297D;
+  --code-bg: #0F0324;     /* code and inputs, slightly darker than the page */
+  --danger: #FFB066;       /* amber, so errors are not mistaken for the red accent */
   /* Tints for charts and highlights on the dark background */
-  --blue: #7cc4ff;   --blue-bg: rgba(124, 196, 255, 0.18);
+  --blue: #8FB8FF;   --blue-bg: rgba(143, 184, 255, 0.18);   /* links, chart lines */
   --green: #7fdca4;  --green-bg: rgba(127, 220, 164, 0.18);
   --violet: #d7a6ff; --violet-bg: rgba(215, 166, 255, 0.2);
-  --accent-bg: rgba(244, 168, 119, 0.2);
-  --danger-bg: rgba(255, 143, 143, 0.16);
+  --accent-bg: rgba(255, 143, 163, 0.2);
+  --danger-bg: rgba(255, 176, 102, 0.16);
   --dim: #9a82c8;         /* de-emphasized text and placeholders */
   /* Headings use a serif that ships with each system: Charter on Apple devices,
      Sitka or Cambria on Windows, the default serif elsewhere. No font files to load. */
@@ -52,7 +53,7 @@ nav ul { list-style: none; display: flex; gap: 20px; margin: 0; padding: 0; }
 nav a { color: var(--muted); text-decoration: none; }
 nav a:hover { color: var(--accent); }
 
-a { color: var(--accent); }
+a { color: var(--blue); }
 
 header.hero { padding: 48px 0 24px; }
 header.hero h1 { font-size: 2.4rem; line-height: 1.2; margin: 0 0 12px; }

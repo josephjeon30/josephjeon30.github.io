@@ -25,7 +25,7 @@
     },
     "mfcc": {
       "heading": "MFCCs",
-      "caption": "Each frame's shape as a few numbers: the accent color is positive, blue negative. The first coefficient (overall loudness) is left out."
+      "caption": "Each frame's shape as a few numbers: red is positive, blue negative. The first coefficient (overall loudness) is left out."
     }
   },
   "how": {

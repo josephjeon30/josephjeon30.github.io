@@ -5,15 +5,15 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-page: #390D6F;
+  --color-page: #1A0638;
   --color-ink: #ffffff;
   --color-muted: #c9b8e6;
-  --color-accent: #f4a877;
-  --color-on-accent: #2a0a52;
-  --color-rule: #63399f;
-  --color-well: #2b0855;
+  --color-accent: #FF8FA3;
+  --color-on-accent: #12042A;
+  --color-rule: #45297D;
+  --color-well: #0F0324;
   --color-dim: #9a82c8;
-  --color-sky: #7cc4ff;
+  --color-sky: #8FB8FF;
   --color-leaf: #7fdca4;
   --font-head: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -25,7 +25,7 @@
   html { background: var(--color-page); color: var(--color-ink); color-scheme: dark; }
   body { margin: 0; font: 17px/1.6 var(--font-sans); }
   h1, h2, h3 { font-family: var(--font-head); font-weight: 600; letter-spacing: -0.01em; }
-  a { color: var(--color-accent); }
+  a { color: var(--color-sky); }
 }
 
 /* Edit mode: every editable piece of text gets a dashed outline. */

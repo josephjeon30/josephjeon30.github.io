@@ -99,7 +99,7 @@ y[t]      = a * x[t] + b * y[t-1] + c * y[t-2]      b = 2r cos(w),  c = -r²,  a
   (function () {
     "use strict";
     var UPPER = [2500, 3500];                 // F3, F4
-    var CLIP = 8000, FFT = 4096;              // half a second at 16 kHz to analyse
+    var CLIP = 8000, FFT = 4096;              // half a second at 16 kHz to analyze
     var REF = { "i": [270, 2290], "ɪ": [390, 1990], "ɛ": [530, 1840], "æ": [660, 1720], "ɑ": [730, 1090],
                 "ɔ": [570, 840], "ʊ": [440, 1020], "u": [300, 870], "ʌ": [640, 1190], "ɝ": [490, 1350] };
     var LIMITS = { f1: [200, 1000], f2: [600, 3000] };
@@ -159,7 +159,7 @@ y[t]      = a * x[t] + b * y[t-1] + c * y[t-2]      b = 2r cos(w),  c = -r²,  a
     }
 
     // The chart's axes are logarithmic and reversed, as phoneticians draw them:
-    // F2 falls left to right, F1 grows downwards.
+    // F2 falls left to right, F1 grows downward.
     var PAD = { l: 46, r: 12, t: 10, b: 34 };
     function chartScale(w, h) {
       var lx = Math.log(LIMITS.f2[1] / LIMITS.f2[0]), ly = Math.log(LIMITS.f1[1] / LIMITS.f1[0]);
@@ -258,7 +258,7 @@ y[t]      = a * x[t] + b * y[t-1] + c * y[t-2]      b = 2r cos(w),  c = -r²,  a
       g.stroke();
     }
 
-    // ---------- one update: synthesise a clip, listen to it, draw everything ----------
+    // ---------- one update: synthesize a clip, listen to it, draw everything ----------
     var queued = false;
     function refresh() {
       queued = false;

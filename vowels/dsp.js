@@ -42,7 +42,7 @@ var DSP = (function () {
     return 1 / Math.sqrt(re * re + im * im);
   }
 
-  // A steady vowel: n samples at 16 kHz, centred on zero, peak 0.5.
+  // A steady vowel: n samples at 16 kHz, centered on zero, peak 0.5.
   function synthVowel(formants, f0, n) {
     var x = new Float64Array(n);
     var step = f0 / RATE, phase = 1, last = 0, seed = 1;
@@ -52,7 +52,7 @@ var DSP = (function () {
       var click = 0;
       if (phase >= 1) { phase -= 1; click = 1; }
       phase += step;
-      // ...softened by a leaky running sum (minus the average, to stay centred on zero).
+      // ...softened by a leaky running sum (minus the average, to stay centered on zero).
       last = click - step + TILT * last;
       var breath = (uniform() + uniform() + uniform() + uniform() - 2) * 1.7320508;
       x[t] = last + NOISE * breath;

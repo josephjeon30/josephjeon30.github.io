@@ -24,6 +24,8 @@ export default defineConfig({
         home: resolve(here, 'index.html'),
         projects: resolve(here, 'projects/index.html'),
         vowels: resolve(here, 'vowels/index.html'),
+        bot: resolve(here, 'bot/index.html'),
+        features: resolve(here, 'features/index.html'),
       },
     },
   },

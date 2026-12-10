@@ -141,4 +141,4 @@ var FEAT = (function () {
            melFilterbank: melFilterbank, dctMatrix: dctMatrix, analyze: analyze, smoothFromMfcc: smoothFromMfcc };
 })();
 
-if (typeof module !== "undefined") module.exports = FEAT;
+export default FEAT;

@@ -1,0 +1,60 @@
+{
+  "title": "Feature pipeline",
+  "intro": "How a sound becomes the numbers a speech recognizer reads. Move across the waveform to pick a moment and follow it through every stage.",
+  "privacy": "Recordings and files are processed in your browser and are not sent anywhere.",
+  "stages": {
+    "sound": {
+      "heading": "The sound",
+      "caption": "Air pressure, 16,000 samples a second. The shaded slice is one 25 ms frame; a new frame starts every 10 ms."
+    },
+    "frame": {
+      "heading": "One frame, windowed",
+      "caption": "Dim line: the frame. Bright line: after tapering its edges to zero."
+    },
+    "spectrum": {
+      "heading": "Its spectrum",
+      "caption": "Power at each frequency. The triangles below are the mel filters: narrow where hearing is sharp."
+    },
+    "bands": {
+      "heading": "Mel bands, then MFCCs",
+      "caption": "Bars: log energy per band. Line: the shape the MFCCs keep."
+    },
+    "logmel": {
+      "heading": "Log-mel spectrogram",
+      "caption": "Stage 4's bars for every frame, stood on end and laid side by side. Brighter is louder."
+    },
+    "mfcc": {
+      "heading": "MFCCs",
+      "caption": "Each frame's shape as a few numbers: the accent color is positive, blue negative. The first coefficient (overall loudness) is left out."
+    }
+  },
+  "how": {
+    "heading": "How it works",
+    "steps": [
+      {
+        "name": "Pre-emphasis",
+        "text": "Each sample has 0.97 of the previous one subtracted. Speech fades as frequency rises, and this evens it out so the quiet upper formants count."
+      },
+      {
+        "name": "Frames and a window",
+        "text": "The same word never gives the same samples twice, but over 25 ms the mouth hardly moves, so the sound is cut into short overlapping frames. Each is multiplied by a Hann window, because a frame cut off abruptly would appear to contain frequencies that were never there."
+      },
+      {
+        "name": "Spectrum",
+        "text": "A Fourier transform turns each frame into the power at each of 257 frequencies. Vowels show as a few broad peaks (formants) over a comb of fine spikes (harmonics of the pitch)."
+      },
+      {
+        "name": "Mel bands and a log",
+        "text": "Those frequencies are pooled into triangular bands, narrow at the bottom and wide at the top, the way the ear resolves pitch. Taking the log matches how loudness is heard, and turns \"twice as loud\" into a fixed offset."
+      },
+      {
+        "name": "MFCCs",
+        "text": "A cosine transform asks how much each frame's curve looks like a slow wave, then a faster one, and so on. Keeping the first 13 keeps the broad shape, set by the mouth, and drops the fine ripple, set by the pitch. Slide \"MFCCs kept\" down and watch the line in stage 4 lose detail."
+      }
+    ],
+    "sibilantsName": "Reading sibilants",
+    "sibilants": "A hiss has no pitch, so its spectrum is a broad hump with no comb of harmonics, and it shows as a ragged patch high in the spectrogram. Where the hump sits tells the sibilants apart: “s” is highest, mostly above 4,000 Hz, and “sh” reaches lower, starting around 2,500 Hz. The readout under the knobs gives the frequency each frame's energy is centered on: about 7,000 Hz for this “s” and a little over 4,000 Hz for the “sh”. “z” and “zh” are the same two hisses with the voice left on, which adds a thin bright band at the very bottom. The sibilant demo ends with an “s” sliding down into “sh”.",
+    "closing": "The spectrogram is what a neural recognizer reads; the MFCCs are what simpler methods such as template matching compare."
+  },
+  "mapLink": "Where this fits: the bot project map"
+}

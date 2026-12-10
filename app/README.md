@@ -6,7 +6,7 @@ repository root, so the built pages are written there and committed.
     cd app
     npm install      # first time only
     npm run dev      # local preview with live reload
-    npm run build    # writes index.html, projects/, vowels/ and assets/ into the repo root
+    npm run build    # writes the built pages and assets/ into the repo root
 
 - `src/pages/` one file per page; each has a matching `index.html` entry in this folder.
 - `src/site/` the shared layout, the project list, and edit mode.
@@ -18,5 +18,6 @@ repository root, so the built pages are written there and committed.
 To move another page over: add `src/pages/<name>.tsx`, an entry `<name>/index.html`
 here, and list it under `input` in `vite.config.ts`.
 
-Pages not listed there (bot, features, sha256, ...) are still plain HTML in the
-repository root and are not touched by the build.
+Moved so far: home, projects, vowels, bot, features. Pages not listed in
+`vite.config.ts` (sha256, thick-lens, modular, clt, engine, nki2sfz, notebooks,
+blog, write) are still plain HTML in the repository root and are not touched by the build.

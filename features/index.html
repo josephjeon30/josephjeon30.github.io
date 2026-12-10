@@ -51,7 +51,8 @@
 
     <div class="card-box">
       <div class="bar">
-        <button class="btn" id="demo">Demo sound</button>
+        <button class="btn" id="demo">Demo: vowels</button>
+        <button class="btn" id="demo2">Demo: sibilants</button>
         <button class="btn" id="record">Record 2.5 s</button>
         <button class="btn" id="open">Open a file</button>
         <input type="file" id="file" accept="audio/*" hidden>
@@ -113,6 +114,7 @@
         <li><strong>Mel bands and a log.</strong> Those frequencies are pooled into triangular bands, narrow at the bottom and wide at the top, the way the ear resolves pitch. Taking the log matches how loudness is heard, and turns "twice as loud" into a fixed offset.</li>
         <li><strong>MFCCs.</strong> A cosine transform asks how much each frame's curve looks like a slow wave, then a faster one, and so on. Keeping the first 13 keeps the broad shape, set by the mouth, and drops the fine ripple, set by the pitch. Slide "MFCCs kept" down and watch the line in stage 4 lose detail.</li>
       </ol>
+      <p><strong>Reading sibilants.</strong> A hiss has no pitch, so its spectrum is a broad hump with no comb of harmonics, and it shows as a ragged patch high in the spectrogram. Where the hump sits tells the sibilants apart: “s” is highest, mostly above 4,000 Hz, and “sh” reaches lower, starting around 2,500 Hz. The readout under the knobs gives the frequency each frame's energy is centered on: about 7,000 Hz for this “s” and a little over 4,000 Hz for the “sh”. “z” and “zh” are the same two hisses with the voice left on, which adds a thin dark band at the very bottom. The sibilant demo ends with an “s” sliding down into “sh”.</p>
       <p>The spectrogram is what a neural recognizer reads; the MFCCs are what simpler methods such as template matching compare.</p>
     </section>
 
@@ -130,57 +132,102 @@
     var C = { fg: color("--fg"), muted: color("--muted"), accent: color("--accent"), border: color("--border"),
               bar: color("--bar"), cool: color("--cool") };
     var PADL = 46, PADR = 8;                 // shared by the three time views so their cursors line up
-    var clip = null, result = null, frame = 0;
+    var clip = null, labels = [], result = null, frame = 0;
 
-    // ---------- the demo sound: "ee-ah-oo", a hiss, "ah", from a buzz and resonators ----------
-    function resonator(hz, bw) {
+    // ---------- demo sounds, made from a buzz, noise and resonators ----------
+    function coefficients(hz, bw) {
       var r = Math.exp(-Math.PI * bw / RATE), b = 2 * r * Math.cos(2 * Math.PI * hz / RATE), c = -r * r;
-      return { a: 1 - b - c, b: b, c: c, y1: 0, y2: 0 };
+      return [1 - b - c, b, c];
     }
-    function demoClip() {
-      var x = new Float32Array(Math.round(2.45 * RATE)), seed = 3;
+    function builder(secondsLong) {
+      var x = new Float32Array(Math.round(secondsLong * RATE)), seed = 3, labels = [];
       function noise() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2147483648 - 1; }
-      function envelope(t, t0, t1) { return Math.min(1, (t - t0) / 0.03, (t1 - t) / 0.05); }
-      // keys: [time, F1, F2, F3]; formants glide in straight lines between them.
-      function voiced(keys, pitch0, pitch1) {
-        var t0 = keys[0][0], t1 = keys[keys.length - 1][0], phase = 1, last = 0, y1 = [0, 0, 0, 0], y2 = [0, 0, 0, 0], co = [];
-        for (var n = Math.round(t0 * RATE); n < Math.round(t1 * RATE); n++) {
-          var t = n / RATE, u = (t - t0) / (t1 - t0);
+      function envelope(t, t0, t1) { return Math.max(0, Math.min(1, (t - t0) / 0.03, (t1 - t) / 0.05)); }
+      // keys: [time, value, value, ...]; the values move in straight lines between keys.
+      function glide(keys, t) {
+        var k = 1; while (k < keys.length - 1 && keys[k][0] < t) k++;
+        var w = Math.max(0, Math.min(1, (t - keys[k - 1][0]) / (keys[k][0] - keys[k - 1][0])));
+        return keys[k].slice(1).map(function (v, i) { return keys[k - 1][i + 1] + w * (v - keys[k - 1][i + 1]); });
+      }
+      function mixIn(part, start, peak, name, t0, t1) {
+        var m = 1e-9, n;
+        for (n = 0; n < part.length; n++) m = Math.max(m, Math.abs(part[n]));
+        for (n = 0; n < part.length; n++) x[start + n] += part[n] * peak / m;
+        if (name) labels.push([t0, t1, name]);
+      }
+      // A voiced sound: clicks at the pitch, softened, through resonators at the formants.
+      function voiced(name, keys, pitch0, pitch1, peak) {
+        var t0 = keys[0][0], t1 = keys[keys.length - 1][0], start = Math.round(t0 * RATE);
+        var part = new Float32Array(Math.round(t1 * RATE) - start), phase = 1, last = 0, y1 = [0, 0, 0, 0], y2 = [0, 0, 0, 0], co = [];
+        for (var n = 0; n < part.length; n++) {
+          var t = (start + n) / RATE, u = (t - t0) / (t1 - t0);
           if ((n & 31) === 0) {              // move the resonators every 2 ms
-            var k = 1; while (keys[k][0] < t) k++;
-            var w = (t - keys[k - 1][0]) / (keys[k][0] - keys[k - 1][0]);
-            co = [1, 2, 3].map(function (i) { var hz = keys[k - 1][i] + w * (keys[k][i] - keys[k - 1][i]); return resonator(hz, 60 + hz / 25); });
-            co.push(resonator(3500, 200));
+            co = glide(keys, t).map(function (hz) { return coefficients(hz, 60 + hz / 25); });
+            co.push(coefficients(3500, 200));
           }
           var step = (pitch0 + u * (pitch1 - pitch0)) / RATE, click = 0;
           if (phase >= 1) { phase -= 1; click = 1; }
           phase += step;
           last = click - step + 0.97 * last;
-          var s = last + 0.02 * noise();
-          for (var i = 0; i < 4; i++) { var y = co[i].a * s + co[i].b * y1[i] + co[i].c * y2[i]; y2[i] = y1[i]; y1[i] = y; s = y; }
-          x[n] = s * envelope(t, t0, t1);
+          var v = last + 0.02 * noise();
+          for (var i = 0; i < 4; i++) { var y = co[i][0] * v + co[i][1] * y1[i] + co[i][2] * y2[i]; y2[i] = y1[i]; y1[i] = y; v = y; }
+          part[n] = v * envelope(t, t0, t1);
         }
+        mixIn(part, start, peak, name, t0, t1);
       }
-      function hiss(t0, t1) {                // noise through two high resonators: an "s"
-        var r1 = resonator(4600, 900), r2 = resonator(6400, 1200);
-        for (var n = Math.round(t0 * RATE); n < Math.round(t1 * RATE); n++) {
-          var s = noise(), y = r1.a * s + r1.b * r1.y1 + r1.c * r1.y2; r1.y2 = r1.y1; r1.y1 = y;
-          var z = r2.a * s + r2.b * r2.y1 + r2.c * r2.y2; r2.y2 = r2.y1; r2.y1 = z;
-          x[n] = (y + z) * envelope(n / RATE, t0, t1);
+      // A hiss: noise with its low end removed (differenced `sharp` times), through two
+      // resonators side by side. Where those sit decides which sibilant it is.
+      // buzzHz, if given, makes the hiss pulse at the pitch, as in "z".
+      function hiss(name, keys, widths, sharp, peak, buzzHz) {
+        var t0 = keys[0][0], t1 = keys[keys.length - 1][0], start = Math.round(t0 * RATE);
+        var part = new Float32Array(Math.round(t1 * RATE) - start), prev = [0, 0], y1 = [0, 0], y2 = [0, 0], co = [];
+        for (var n = 0; n < part.length; n++) {
+          var t = (start + n) / RATE;
+          if ((n & 31) === 0) co = glide(keys, t).map(function (hz, i) { return coefficients(hz, widths[i]); });
+          var v = noise(), out = 0;
+          for (var d = 0; d < sharp; d++) { var diff = v - prev[d]; prev[d] = v; v = diff; }
+          for (var i = 0; i < 2; i++) { var y = co[i][0] * v + co[i][1] * y1[i] + co[i][2] * y2[i]; y2[i] = y1[i]; y1[i] = y; out += y; }
+          if (buzzHz) out *= 0.55 + 0.45 * Math.sin(2 * Math.PI * buzzHz * t);
+          part[n] = out * envelope(t, t0, t1);
         }
+        mixIn(part, start, peak, name, t0, t1);
       }
-      function level(t0, t1, peak) {         // scale one stretch to a chosen peak
-        var a = Math.round(t0 * RATE), b = Math.round(t1 * RATE), m = 0, n;
-        for (n = a; n < b; n++) m = Math.max(m, Math.abs(x[n]));
-        for (n = a; n < b; n++) x[n] *= peak / m;
-      }
-      var EE = [270, 2290, 3010], AH = [730, 1090, 2440], OO = [300, 870, 2240];
-      voiced([[0.05].concat(EE), [0.5].concat(EE), [0.68].concat(AH), [1.05].concat(AH), [1.23].concat(OO), [1.6].concat(OO)], 140, 100);
-      level(0.05, 1.6, 0.6);
-      hiss(1.72, 2.0); level(1.72, 2.0, 0.22);
-      voiced([[2.06].concat(AH), [2.4].concat(AH)], 120, 95); level(2.06, 2.4, 0.55);
-      return x;
+      return { x: x, labels: labels, voiced: voiced, hiss: hiss };
     }
+    var EE = [270, 2290, 3010], AH = [730, 1090, 2440], OO = [300, 870, 2240];
+    var S = [5200, 6800], S_WIDE = [1000, 1400], SH = [2300, 3300], SH_WIDE = [400, 700];
+    var HUM = [250, 1400, 2500];             // the low voiced band under "z" and "zh"
+    function at(t, values) { return [t].concat(values); }
+
+    function demoVowels() {
+      var b = builder(2.45);
+      b.voiced(null, [at(0.05, EE), at(0.5, EE), at(0.68, AH), at(1.05, AH), at(1.23, OO), at(1.6, OO)], 140, 100, 0.6);
+      b.labels.push([0.05, 0.55, "ee"], [0.68, 1.1, "ah"], [1.23, 1.6, "oo"]);
+      b.hiss("s", [at(1.72, S), at(2.0, S)], S_WIDE, 2, 0.22);
+      b.voiced("ah", [at(2.06, AH), at(2.4, AH)], 120, 95, 0.55);
+      return b;
+    }
+    // "see", "she", "zoo", "zh-ah", then an s sliding down into sh.
+    function demoSibilants() {
+      var b = builder(3.35);
+      b.hiss("s", [at(0.05, S), at(0.27, S)], S_WIDE, 2, 0.2);
+      b.voiced("ee", [at(0.24, EE), at(0.55, EE)], 130, 115, 0.6);
+      b.hiss("sh", [at(0.70, SH), at(0.92, SH)], SH_WIDE, 1, 0.26);
+      b.voiced("ee", [at(0.89, EE), at(1.2, EE)], 130, 115, 0.6);
+      b.hiss("z", [at(1.35, S), at(1.57, S)], S_WIDE, 2, 0.12, 120);
+      b.voiced(null, [at(1.35, HUM), at(1.57, HUM)], 120, 120, 0.12);
+      b.voiced("oo", [at(1.54, OO), at(1.85, OO)], 120, 105, 0.6);
+      b.hiss("zh", [at(2.0, SH), at(2.22, SH)], SH_WIDE, 1, 0.15, 115);
+      b.voiced(null, [at(2.0, HUM), at(2.22, HUM)], 115, 115, 0.12);
+      b.voiced("ah", [at(2.19, AH), at(2.5, AH)], 115, 100, 0.6);
+      b.hiss("s → sh", [at(2.7, S), at(2.85, S), at(3.1, SH), at(3.25, SH)], [700, 1000], 1, 0.22);
+      return b;
+    }
+    var DEMOS = {
+      vowels: [demoVowels, "the vowel demo: a synthetic “ee-ah-oo”, an “s”, then “ah”"],
+      sibilants: [demoSibilants, "the sibilant demo: “see”, “she”, “zoo”, “zh-ah”, then s sliding into sh"],
+    };
+    function showDemo(which) { var b = DEMOS[which][0](); setClip(b.x, DEMOS[which][1], b.labels); }
 
     // ---------- other sources ----------
     var audio = null;
@@ -226,9 +273,10 @@
     function status(text) { $("status").textContent = text; }
 
     // ---------- analysis ----------
-    function setClip(x, name) {
+    function setClip(x, name, spans) {
       if (x.length < RATE * 0.03) { status("That clip is too short: it needs at least 25 ms."); return; }
       clip = x;
+      labels = spans || [];
       status("Showing " + name + ".");
       analyze(true);
     }
@@ -284,20 +332,28 @@
     }
 
     function drawWave() {
-      var c = fit($("wave")), g = c.g, base = c.h - 18, mid = base / 2, pw = c.w - PADL - PADR, peak = 1e-6, i;
+      var c = fit($("wave")), g = c.g, top = 16, base = c.h - 18, mid = (top + base) / 2, half = (base - top) / 2 - 2;
+      var pw = c.w - PADL - PADR, peak = 1e-6, i;
       for (i = 0; i < clip.length; i++) peak = Math.max(peak, Math.abs(clip[i]));
       var a = timeX(frame * result.hop / RATE, c.w), b = timeX((frame * result.hop + result.frameLen) / RATE, c.w);
-      g.fillStyle = "rgba(164, 85, 43, 0.22)"; g.fillRect(a, 0, Math.max(b - a, 2), base);
+      g.fillStyle = "rgba(164, 85, 43, 0.22)"; g.fillRect(a, top, Math.max(b - a, 2), base - top);
       g.strokeStyle = C.accent; g.beginPath();
       for (var px = 0; px < pw; px++) {      // one vertical stroke per pixel: the range of samples it covers
         var s0 = Math.floor(px / pw * clip.length), s1 = Math.max(s0 + 1, Math.floor((px + 1) / pw * clip.length)), lo = 1, hi = -1;
         for (i = s0; i < s1; i++) { lo = Math.min(lo, clip[i]); hi = Math.max(hi, clip[i]); }
-        g.moveTo(PADL + px + 0.5, mid - hi / peak * (mid - 3)); g.lineTo(PADL + px + 0.5, mid - lo / peak * (mid - 3) + 1);
+        g.moveTo(PADL + px + 0.5, mid - hi / peak * half); g.lineTo(PADL + px + 0.5, mid - lo / peak * half + 1);
       }
       g.stroke();
       g.fillStyle = C.muted; g.textBaseline = "top"; g.textAlign = "center";
-      for (var t = 0; t <= seconds(); t += seconds() > 3 ? 1 : 0.5) g.fillText(t.toFixed(1) + " s", timeX(t, c.w), base + 4);
-      cursor(g, c.w, 0, base);
+      for (var t = 0; t <= seconds(); t += seconds() > 3.5 ? 1 : 0.5) g.fillText(t.toFixed(1) + " s", timeX(t, c.w), base + 4);
+      // Which sound is where (demo clips only): a name over a bracket.
+      g.strokeStyle = C.muted; g.fillStyle = C.fg;
+      labels.forEach(function (l) {
+        var x0 = timeX(l[0], c.w) + 2, x1 = timeX(l[1], c.w) - 2;
+        g.beginPath(); g.moveTo(x0, 15); g.lineTo(x0, 12.5); g.lineTo(x1, 12.5); g.lineTo(x1, 15); g.stroke();
+        g.fillText(l[2], (x0 + x1) / 2, 0);
+      });
+      cursor(g, c.w, top, base);
     }
 
     function drawFrame() {
@@ -394,9 +450,12 @@
       drawHeat("logmel", heatLogMel, [0, 500, 1000, 2000, 4000, 8000].map(function (hz) { return [hz === 0 ? "0 Hz" : hz, FEAT.hzToMel(hz) / top]; }));
       var rows = result.nMfcc - 1;
       drawHeat("mfcc", heatMfcc, rows < 1 ? [] : [["1", 0.5 / rows], [String(rows), 1 - 0.5 / rows]]);
+      var weighted = 0, total = 0;             // the frame's power-weighted average frequency
+      for (var i = 0; i < result.bins; i++) { var pw = result.power[frame * result.bins + i]; weighted += pw * i * RATE / result.nFft; total += pw; }
+      var center = total > result.maxPower * 1e-6 ? "energy centered at " + Math.round(weighted / total / 10) * 10 + " Hz" : "silence";
       $("readout").textContent = seconds().toFixed(2) + " s  ·  " + result.frames + " frames  ·  log-mel " + result.frames + " × " + result.nMels +
-        "  ·  MFCC " + result.frames + " × " + result.nMfcc + "  ·  frame " + (frame + 1) + " at " + frameTime(frame).toFixed(2) + " s";
-      window.featureDemo = { frame: frame, result: result, clip: clip };   // for inspection from the console
+        "  ·  MFCC " + result.frames + " × " + result.nMfcc + "  ·  frame " + (frame + 1) + " at " + frameTime(frame).toFixed(2) + " s  ·  " + center;
+      window.featureDemo = { frame: frame, result: result, clip: clip, labels: labels, center: center };   // for inspection from the console
     }
 
     // ---------- controls ----------
@@ -415,7 +474,8 @@
       canvas.addEventListener("pointermove", pick);
     });
     ["nMels", "nMfcc", "preemph"].forEach(function (id) { $(id).addEventListener("input", function () { analyze(false); }); });
-    $("demo").addEventListener("click", function () { setClip(demoClip(), "the demo: a synthetic “ee-ah-oo”, a hiss, then “ah”"); });
+    $("demo").addEventListener("click", function () { showDemo("vowels"); });
+    $("demo2").addEventListener("click", function () { showDemo("sibilants"); });
     $("record").addEventListener("click", record);
     $("play").addEventListener("click", play);
     $("open").addEventListener("click", function () { $("file").click(); });
@@ -425,7 +485,7 @@
       this.value = "";
     });
     window.addEventListener("resize", redraw);
-    setClip(demoClip(), "the demo: a synthetic “ee-ah-oo”, a hiss, then “ah”");
+    showDemo(location.hash === "#sibilants" ? "sibilants" : "vowels");
   })();
   </script>
 </body>

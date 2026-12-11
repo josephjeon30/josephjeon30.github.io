@@ -201,25 +201,6 @@ function Nki() {
   )
 }
 
-function Demo() {
-  const rows: [string, string][] = [['import numpy as np', MUTED], ['x = np.linspace(0, 4, 400)', INK], ['plot(x, np.sin(x**2))', INK]]
-  const curve: [number, number][] = Array.from({ length: 70 }, (_, i) => {
-    const x = (i / 69) * 4
-    return [40 + (i / 69) * 240, 150 - 24 * Math.sin(x * x)]
-  })
-  return (
-    <>
-      <rect x={24} y={18} width={272} height={76} rx={8} fill={WELL} stroke={RULE} strokeWidth={1.5} />
-      {rows.map(([text, color], i) => (
-        <text key={i} x={38} y={42 + i * 20} fontSize={13} fontFamily="ui-monospace, monospace" fill={color}>{text}</text>
-      ))}
-      <circle cx={280} cy={34} r={6} fill={LEAF} />
-      <path d={path(curve)} fill="none" stroke={BLUE} strokeWidth={2.2} />
-      <line x1={36} y1={182} x2={284} y2={182} stroke={RULE} strokeWidth={1.5} />
-    </>
-  )
-}
-
 function Pythia() {
   const rnd = noise(42)
   let price = 120
@@ -260,7 +241,6 @@ const DRAWINGS: Record<string, () => ReactNode> = {
   'central-limit-theorem': Clt,
   'graphics-engine': Engine,
   nki2sfz: Nki,
-  'interactive-demo': Demo,
   pythia: Pythia,
 }
 

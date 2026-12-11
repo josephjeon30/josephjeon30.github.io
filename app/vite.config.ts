@@ -36,7 +36,6 @@ export default defineConfig({
         post: resolve(here, 'blog/post.html'),
         write: resolve(here, 'write/index.html'),
         manage: resolve(here, 'write/manage/index.html'),
-        demo: resolve(here, 'notebooks/demo.html'),
       },
     },
   },

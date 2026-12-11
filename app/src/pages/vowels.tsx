@@ -24,7 +24,7 @@ const REF: Record<string, [number, number]> = {
   ɔ: [570, 840], ʊ: [440, 1020], u: [300, 870], ʌ: [640, 1190], ɝ: [490, 1350],
 }
 // Filled in from the site theme when the page starts (see readTheme below).
-const C = { ink: '#ffffff', muted: '#c9b8e6', accent: '#FF8FA3', rule: '#45297D', sky: '#8FB8FF' }
+const C = { ink: '#F1F6FF', muted: '#c9b8e6', accent: '#FF8FA3', rule: '#45297D', sky: '#8FB8FF' }
 function readTheme() {
   for (const name of Object.keys(C) as (keyof typeof C)[]) C[name] = themeColor(name) || C[name]
 }

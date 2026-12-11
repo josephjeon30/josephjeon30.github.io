@@ -1,0 +1,24 @@
+/* Styles for the NKI to SFZ page only. Layered so Tailwind utilities still win. */
+
+/* The shared rules come first, in the same layer, so a page rule of equal weight wins. */
+@import "../legacy.css";
+
+@layer components {
+    .tool { display: flex; flex-direction: column; gap: 0; }
+    .step { padding: 20px 0; border-top: 1px solid var(--border); }
+    .step h2 { font-size: 1.05rem; margin: 0 0 10px; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .row > input[type=text] { flex: 1; min-width: 180px; }
+    .file-btn { position: relative; overflow: hidden; }
+    .file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    #instruments { max-height: 260px; overflow-y: auto; border: 1px solid var(--border);
+                   border-radius: 6px; padding: 6px 10px; margin-top: 10px; background: var(--bg); }
+    .inst { display: flex; flex-direction: row; align-items: center; gap: 6px; padding: 3px 0;
+            font-size: 0.92rem; overflow-wrap: anywhere; }
+    .inst.hide { display: none; }
+    .link-btn + .link-btn { margin-left: 10px; }
+    progress { width: 100%; height: 10px; accent-color: var(--accent); }
+    #log { max-height: 240px; overflow-y: auto; white-space: pre-wrap; margin: 0; font-size: 0.82rem; }
+    .notes li { margin: 4px 0; }
+  
+}

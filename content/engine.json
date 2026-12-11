@@ -1,0 +1,4 @@
+{
+  "title": "Graphics engine",
+  "intro": "A 2D/3D engine driven by Python: signed distance fields, raymarched on your GPU."
+}

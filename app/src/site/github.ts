@@ -1,6 +1,6 @@
 // Saving to the site's GitHub repository from the browser.
 //
-// The same scheme as the post editor (js/admin.js), so one setup serves both: a
+// The same scheme as the post editor (app/src/lib/admin.js), so one setup serves both: a
 // fine-grained token limited to this repository, encrypted with a password and kept
 // in this browser's localStorage. Once unlocked, the token stays in sessionStorage
 // until the tab closes.

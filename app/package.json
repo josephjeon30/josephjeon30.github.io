@@ -10,6 +10,8 @@
   "dependencies": {
     "@ui-sdk/core": "0.1.0-beta.13",
     "@ui-sdk/react": "0.1.0-beta.13",
+    "codemirror": "^5.65.18",
+    "marked": "^15.0.12",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
   },

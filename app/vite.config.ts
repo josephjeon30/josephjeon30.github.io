@@ -1,7 +1,7 @@
 // The site is a set of separate pages, each with its own index.html here in app/.
 // `npm run build` writes the built pages into the repository root, which is what
-// GitHub Pages serves. Pages that have not been moved to React yet live in the
-// root as plain HTML and are left untouched.
+// GitHub Pages serves. Files the pages fetch at run time (posts, Python sources,
+// the converter's worker) stay in the root and are left untouched.
 import { resolve } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
@@ -26,6 +26,17 @@ export default defineConfig({
         vowels: resolve(here, 'vowels/index.html'),
         bot: resolve(here, 'bot/index.html'),
         features: resolve(here, 'features/index.html'),
+        sha256: resolve(here, 'sha256/index.html'),
+        thickLens: resolve(here, 'thick-lens/index.html'),
+        modular: resolve(here, 'modular/index.html'),
+        clt: resolve(here, 'clt/index.html'),
+        engine: resolve(here, 'engine/index.html'),
+        nki2sfz: resolve(here, 'nki2sfz/index.html'),
+        blog: resolve(here, 'blog/index.html'),
+        post: resolve(here, 'blog/post.html'),
+        write: resolve(here, 'write/index.html'),
+        manage: resolve(here, 'write/manage/index.html'),
+        demo: resolve(here, 'notebooks/demo.html'),
       },
     },
   },

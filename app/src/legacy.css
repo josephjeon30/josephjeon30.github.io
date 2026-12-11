@@ -1,0 +1,204 @@
+/* Styles for the pages that were moved from plain HTML. Their markup still uses the
+   old class names (.run-btn, .post-header, .py-cell, ...), so the old stylesheet lives
+   on here, reading its colors from the theme in styles.css.
+
+   Everything sits in the "components" layer so Tailwind utilities still win. The code
+   editor's own stylesheet goes into the same layer, ahead of the rules below, so the
+   two interact exactly as they did when both were plain stylesheets. */
+@import "codemirror/lib/codemirror.css" layer(components);
+
+@layer components {
+  :root {
+    --bg: var(--color-page); --fg: var(--color-ink); --muted: var(--color-muted);
+    --accent: var(--color-accent); --on-accent: var(--color-on-accent);
+    --card: var(--color-page); --border: var(--color-rule); --code-bg: var(--color-well);
+    --danger: #FFB066;
+    --blue: var(--color-sky);   --blue-bg: rgba(143, 184, 255, 0.18);
+    --green: var(--color-leaf); --green-bg: rgba(127, 220, 164, 0.18);
+    --violet: #d7a6ff;          --violet-bg: rgba(215, 166, 255, 0.2);
+    --accent-bg: rgba(255, 143, 163, 0.2);
+    --danger-bg: rgba(255, 176, 102, 0.16);
+    --dim: var(--color-dim);
+  }
+
+  /* Tailwind's reset removes the browser's default spacing, bullets and underlines.
+     These pages were written expecting them, so put them back inside .legacy.
+     :where() keeps the selectors weak, so any class still overrides them. */
+  :where(.legacy) p { margin: 1em 0; }
+  :where(.legacy) h1 { font-size: 2em; margin: 0.67em 0; }
+  :where(.legacy) h2 { font-size: 1.5em; margin: 0.83em 0; }
+  :where(.legacy) h3 { font-size: 1.17em; margin: 1em 0; }
+  :where(.legacy) h4 { margin: 1.33em 0; }
+  :where(.legacy) ul { list-style: disc; margin: 1em 0; padding-left: 40px; }
+  :where(.legacy) ol { list-style: decimal; margin: 1em 0; padding-left: 40px; }
+  :where(.legacy) pre { margin: 1em 0; }
+  :where(.legacy) a { text-decoration: underline; }
+  :where(.legacy) svg, :where(.legacy) canvas { display: inline; vertical-align: baseline; }
+  :where(.legacy) table { border-collapse: separate; border-spacing: 2px; }
+  :where(.legacy) img { display: block; max-width: 100%; height: auto; margin-left: auto; margin-right: auto; }
+  :where(.legacy) :where(h1, h2, h3) { font-family: var(--font-head); font-weight: 600; letter-spacing: -0.01em; }
+  :where(.legacy) :where(b, strong) { font-weight: 700; }
+  :where(.legacy) :where(th) { font-weight: 700; }
+  :where(.legacy) :where(sub, sup) { font-size: smaller; line-height: inherit; position: static; }
+  :where(.legacy) :where(sub) { vertical-align: sub; }
+  :where(.legacy) :where(sup) { vertical-align: super; }
+  /* Form controls: the browser's own compact sizing, in the page's typeface. */
+  :where(.legacy) :where(button, input, select, textarea) { line-height: normal; font-size: 13.3333px; }
+  :where(.legacy) :where(input[type=range]) { margin: 2px; }
+  :where(.legacy) :where(input[type=checkbox], input[type=radio]) { margin: 3px 3px 3px 4px; }
+
+  header.hero { padding: 48px 0 24px; }
+  header.hero h1 { font-size: 2.4rem; line-height: 1.2; margin: 0 0 12px; }
+  header.hero p { color: var(--muted); font-size: 1.15rem; margin: 0; }
+
+  section { padding: 24px 0; }
+  section h2 { font-size: 1.3rem; margin: 0 0 16px; }
+
+  /* Project list: plain rows separated by rules, not a grid of boxes */
+  .cards { display: block; }
+  .card { display: block; padding: 14px 0; border-top: 1px solid var(--border); text-decoration: none; color: var(--fg); }
+  .cards .card:last-child { border-bottom: 1px solid var(--border); }
+  .card h3 { margin: 0 0 2px; font-size: 1.2rem; }
+  .card:hover h3 { color: var(--accent); }
+  .card p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 62ch; }
+
+  pre, code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9rem; }
+  pre { background: var(--code-bg); padding: 14px; border-radius: 4px; overflow-x: auto; }
+
+  .run-btn {
+    background: var(--accent);
+    color: var(--on-accent);
+    border: 0;
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-size: 0.95rem;
+    cursor: pointer;
+  }
+
+
+  /* Runnable Python cells (js/pycells.js) */
+  #py-status { color: var(--muted); margin-left: 10px; font-size: 0.9rem; }
+  .py-cell { border: 1px solid var(--border); border-radius: 4px; overflow: hidden; background: var(--code-bg); }
+  .py-cell.py-running { border-color: var(--accent); }
+  .py-cell textarea {
+    width: 100%; border: 0; padding: 12px; resize: vertical;
+    background: var(--code-bg); color: var(--fg);
+    font: 0.9rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .py-cell .CodeMirror { height: auto; background: var(--code-bg); color: var(--fg); font-size: 0.9rem; padding: 6px 0; }
+  .py-cell .CodeMirror-gutters { background: var(--code-bg); border-right: 1px solid var(--border); }
+  .py-cell .CodeMirror-linenumber { color: var(--muted); }
+  .py-cell .CodeMirror-cursor { border-left-color: var(--fg); }
+  /* The editor's built-in syntax colors assume a white page; these suit the dark one.
+     (.cm-s-default is doubled up so these win over the editor's own stylesheet.) */
+  .CodeMirror { color: var(--fg); }
+  .CodeMirror.cm-s-default .cm-keyword, .CodeMirror.cm-s-default .cm-operator { color: var(--violet); }
+  .CodeMirror.cm-s-default .cm-string, .CodeMirror.cm-s-default .cm-string-2 { color: var(--green); }
+  .CodeMirror.cm-s-default .cm-number, .CodeMirror.cm-s-default .cm-atom { color: var(--accent); }
+  .CodeMirror.cm-s-default .cm-comment { color: var(--dim); font-style: italic; }
+  .CodeMirror.cm-s-default .cm-def, .CodeMirror.cm-s-default .cm-builtin, .CodeMirror.cm-s-default .cm-variable-2, .CodeMirror.cm-s-default .cm-variable-3 { color: var(--blue); }
+  .CodeMirror.cm-s-default .cm-variable, .CodeMirror.cm-s-default .cm-property, .CodeMirror.cm-s-default .cm-meta { color: var(--fg); }
+  .CodeMirror div.CodeMirror-selected, .CodeMirror-focused div.CodeMirror-selected { background: var(--border); }
+  .CodeMirror .CodeMirror-matchingbracket { color: var(--fg); outline: 1px solid var(--accent); }
+  .py-bar { display: flex; gap: 8px; padding: 6px 8px; border-top: 1px solid var(--border); }
+  .py-run {
+    background: var(--card); color: var(--fg); border: 1px solid var(--border);
+    border-radius: 5px; padding: 3px 12px; font-size: 0.85rem; cursor: pointer;
+  }
+  .py-run:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .py-run:disabled { opacity: 0.5; cursor: wait; }
+  .py-output:empty { display: none; }
+  .py-output { border-top: 1px solid var(--border); padding: 10px 12px; background: var(--card); }
+  .py-output pre { margin: 0; padding: 0; background: none; white-space: pre-wrap; color: var(--fg); }
+  .py-output pre.py-stderr { color: var(--danger); }
+  .py-output img { margin-top: 6px; margin-bottom: 6px; background: #fff; border-radius: 6px; }
+
+  /* Blog */
+  .muted { color: var(--muted); }
+  .small { font-size: 0.85rem; }
+  .post-list { list-style: none; padding: 0; margin: 0; }
+  .post-list li { padding: 16px 0; border-bottom: 1px solid var(--border); }
+  .post-list li a { font-size: 1.15rem; font-weight: 600; text-decoration: none; }
+  .post-list li p { margin: 6px 0 0; color: var(--muted); }
+  .post-meta { color: var(--muted); font-size: 0.9rem; margin-top: 2px; }
+  .post-header { padding: 32px 0 8px; }
+  .post-header h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 6px; }
+  .post-tools { margin: 16px 0; }
+  .post-body { overflow-wrap: break-word; }
+  .post-body .py-cell { margin: 16px 0; }
+  .post-body h2, .post-body h3 { margin-top: 1.6em; }
+  .post-body blockquote { margin: 0; padding-left: 14px; border-left: 3px solid var(--border); color: var(--muted); }
+  .post-body code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+  .post-body pre code { padding: 0; background: none; }
+
+  /* Editor */
+  .wrap.wide { max-width: 1200px; }
+  .panel { max-width: 520px; margin: 32px auto; }
+  .panel h1 { margin-top: 0; }
+  .form, .editor { display: flex; flex-direction: column; gap: 12px; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 0.95rem; }
+  input[type=text], input[type=password], select, .editor textarea {
+    font: inherit; color: var(--fg); background: var(--card);
+    border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px;
+  }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .form .run-btn { align-self: flex-start; }
+  .form-msg { margin: 0; min-height: 1.4em; font-size: 0.9rem; color: var(--muted); }
+  .form-msg.error { color: var(--danger); }
+  .link-btn { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; }
+  nav .link-btn { color: var(--muted); text-decoration: none; }
+
+  .editor-top { display: flex; align-items: flex-end; gap: 12px; }
+  .editor-top .grow { flex: 1; }
+  .editor-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .editor-grid > div { min-width: 0; }
+  .toolbar { display: flex; align-items: center; gap: 10px; min-height: 34px; margin-bottom: 6px; flex-wrap: wrap; }
+  .editor textarea#body {
+    width: 100%; min-height: 60vh; resize: vertical;
+    font: 0.9rem/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .preview { border: 1px solid var(--border); border-radius: 6px; padding: 4px 16px; min-height: 60vh; background: var(--card); }
+  .publish-bar { display: flex; align-items: center; gap: 12px; padding: 8px 0 48px; }
+  .run-btn:disabled { opacity: 0.6; cursor: wait; }
+  @media (max-width: 800px) {
+    .editor-grid { grid-template-columns: 1fr; }
+    .editor textarea#body, .preview { min-height: 40vh; }
+  }
+
+  /* Manage posts */
+  .manage-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 16px; }
+  .manage-head h1 { margin: 0; }
+  .as-link { display: inline-block; text-decoration: none; }
+  a.run-btn.as-link { color: var(--on-accent); }
+  #search {
+    width: 100%; margin-top: 16px; font: inherit; color: var(--fg); background: var(--card);
+    border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px;
+  }
+  .manage-list { list-style: none; padding: 0; margin: 0 0 48px; }
+  .manage-item { display: flex; gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--border); }
+  .manage-info { flex: 1; min-width: 0; }
+  .manage-title { font-weight: 600; }
+  .manage-summary { color: var(--muted); font-size: 0.9rem; margin-top: 2px; }
+  .manage-info .post-meta { overflow-wrap: anywhere; }
+  .manage-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .py-run.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--danger); }
+  @media (max-width: 560px) {
+    .manage-item { flex-direction: column; align-items: flex-start; gap: 8px; }
+  }
+  .editor textarea#body.dragging { outline: 2px dashed var(--accent); outline-offset: -2px; }
+  .post-body p img { margin-top: 16px; margin-bottom: 16px; border-radius: 6px; }
+
+  /* Projects */
+  .project-tag {
+    display: inline-block; padding: 0 8px; border-radius: 999px; font-size: 0.8rem;
+    background: var(--code-bg); border: 1px solid var(--border); color: var(--accent); text-decoration: none;
+  }
+  .project-tag:hover { border-color: var(--accent); }
+  .post-list li .project-tag { font-size: 0.8rem; font-weight: 400; }
+  .card-meta { margin-top: 10px; font-size: 0.8rem; color: var(--accent); }
+  [data-project-posts] > h2 { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--border); }
+  .manage-filters { display: flex; gap: 8px; margin-top: 16px; }
+  .manage-filters #search { margin-top: 0; flex: 1; }
+  .project-form { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+  .project-form input { flex: 1; min-width: 160px; }
+}

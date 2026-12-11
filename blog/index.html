@@ -1,44 +1,17 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Blog</title>
-  <link rel="stylesheet" href="../css/style.css">
-  <script src="../js/projects.js"></script>
+  <script type="module" crossorigin src="/assets/blog-RV_gyvd1.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/rolldown-runtime-Dl_DZoUm.js">
+  <link rel="modulepreload" crossorigin href="/assets/Layout-BFkQ4-ib.js">
+  <link rel="modulepreload" crossorigin href="/assets/blogData-BGRaXWZs.js">
+  <link rel="stylesheet" crossorigin href="/assets/Layout-CbvYu-gr.css">
+  <link rel="stylesheet" crossorigin href="/assets/legacy-B8LqE1DN.css">
 </head>
 <body>
-  <div class="wrap">
-    <nav>
-      <a class="name" href="../">calybri</a>
-      <ul>
-        <li><a href="../">Home</a></li>
-        <li><a href="../projects/">Projects</a></li>
-        <li><a href="./">Blog</a></li>
-      </ul>
-    </nav>
-
-    <header class="hero">
-      <h1>Blog</h1>
-      <p>Notes, experiments and runnable code.</p>
-    </header>
-
-    <section>
-      <div id="posts"><p class="muted">Loading…</p></div>
-    </section>
-
-    <footer>© 2026 calybri</footer>
-  </div>
-
-  <script>
-    Projects.load().then(function (data) {
-      var box = document.getElementById("posts");
-      box.innerHTML = "";
-      if (!data.posts.length) { box.innerHTML = '<p class="muted">No posts yet.</p>'; return; }
-      Projects.renderPostList(box, data.posts, data.projects);
-    }).catch(function () {
-      document.getElementById("posts").innerHTML = '<p class="muted">Couldn\'t load posts.</p>';
-    });
-  </script>
+  <div id="root"></div>
 </body>
 </html>

@@ -1,68 +1,17 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Interactive Demo</title>
-  <link rel="stylesheet" href="../css/style.css">
-
-  <!-- Runnable Python cells: CodeMirror for editing, Pyodide (loaded by pycells.js) for running -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/codemirror.min.css">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/codemirror.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/mode/python/python.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/addon/edit/matchbrackets.min.js"></script>
-  <script src="../js/pycells.js" defer></script>
-  <script src="../js/projects.js" defer></script>
+  <script type="module" crossorigin src="/assets/demo-DqPKKC7s.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/rolldown-runtime-Dl_DZoUm.js">
+  <link rel="modulepreload" crossorigin href="/assets/Layout-BFkQ4-ib.js">
+  <link rel="modulepreload" crossorigin href="/assets/pycells-BLeZLZXw.js">
+  <link rel="stylesheet" crossorigin href="/assets/Layout-CbvYu-gr.css">
+  <link rel="stylesheet" crossorigin href="/assets/legacy-B8LqE1DN.css">
 </head>
 <body>
-  <div class="wrap">
-    <nav>
-      <a class="name" href="../">calybri</a>
-      <ul><li><a href="../">Home</a></li></ul>
-    </nav>
-
-    <header class="hero">
-      <h1>Interactive demo</h1>
-      <p>These cells run real Python right in your browser. Edit any cell and press
-         <strong>Run</strong> (or Shift+Enter). Cells share variables, like a notebook.</p>
-    </header>
-
-    <section>
-      <button class="run-btn" id="py-run-all">Run all</button>
-      <span id="py-status"></span>
-    </section>
-
-    <section>
-      <h2>Hello, Python</h2>
-<pre data-executable="true" data-language="python">
-import sys
-print("Running Python", sys.version.split()[0])
-</pre>
-    </section>
-
-    <section>
-      <h2>A plot</h2>
-<pre data-executable="true" data-language="python">
-import numpy as np
-import matplotlib.pyplot as plt
-
-x = np.linspace(0, 4 * np.pi, 400)
-plt.plot(x, np.sin(x) * np.exp(-x / 8))
-plt.title("Damped sine")
-plt.show()
-</pre>
-    </section>
-
-    <section>
-      <h2>Cells share state</h2>
-<pre data-executable="true" data-language="python">
-# x was defined in the cell above — the last expression is displayed
-f"x has {len(x)} points, max {x.max():.2f}"
-</pre>
-    </section>
-
-    <footer><a href="../">← Back home</a></footer>
-  </div>
-
+  <div id="root"></div>
 </body>
 </html>

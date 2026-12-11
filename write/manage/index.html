@@ -1,56 +1,18 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>Manage Posts</title>
-  <link rel="stylesheet" href="../../css/style.css">
+  <script type="module" crossorigin src="/assets/manage-B5pRvLeu.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/rolldown-runtime-Dl_DZoUm.js">
+  <link rel="modulepreload" crossorigin href="/assets/Layout-BFkQ4-ib.js">
+  <link rel="modulepreload" crossorigin href="/assets/admin-om_uC9eV.js">
+  <link rel="stylesheet" crossorigin href="/assets/Layout-CbvYu-gr.css">
+  <link rel="stylesheet" crossorigin href="/assets/legacy-B8LqE1DN.css">
 </head>
 <body>
-  <div class="wrap">
-    <nav>
-      <a class="name" href="../../">calybri</a>
-      <ul>
-        <li><a href="../../blog/">Blog</a></li>
-        <li><a href="../">Write</a></li>
-        <li><button class="link-btn" id="lock" hidden>Lock</button></li>
-      </ul>
-    </nav>
-
-    <div id="auth" hidden></div>
-
-    <div id="app" hidden>
-      <p class="form-msg" id="manage-msg"></p>
-
-      <section>
-        <div class="manage-head">
-          <h1>Posts <span class="muted" id="count"></span></h1>
-          <a class="run-btn as-link" href="../">+ New post</a>
-        </div>
-        <div class="manage-filters">
-          <input type="search" id="search" placeholder="Search titles and summaries…" aria-label="Search posts">
-          <select id="project-filter" aria-label="Filter by project"></select>
-        </div>
-        <ul class="manage-list" id="list"></ul>
-      </section>
-
-      <section>
-        <div class="manage-head">
-          <h1>Projects <span class="muted" id="project-count"></span></h1>
-        </div>
-        <form class="project-form" id="project-form">
-          <input type="text" id="project-title" placeholder="Project name" aria-label="Project name" required>
-          <input type="text" id="project-summary" placeholder="Short description (optional)" aria-label="Project description">
-          <button class="run-btn" type="submit" id="project-save">Add project</button>
-          <button class="py-run" type="button" id="project-cancel" hidden>Cancel</button>
-        </form>
-        <ul class="manage-list" id="project-list"></ul>
-      </section>
-    </div>
-  </div>
-
-  <script src="../../js/admin.js"></script>
-  <script src="../../js/manage.js"></script>
+  <div id="root"></div>
 </body>
 </html>

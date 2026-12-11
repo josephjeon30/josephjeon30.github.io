@@ -1,0 +1,67 @@
+/* Styles for the Thick lens bench page only. Layered so Tailwind utilities still win. */
+
+/* The shared rules come first, in the same layer, so a page rule of equal weight wins. */
+@import "../legacy.css";
+
+@layer components {
+    :root {
+      --ink: var(--fg); --panel: var(--card); --line: var(--border);
+      --optic: var(--blue);                   /* lens edge, principal planes, image */
+      --glass: rgba(143, 184, 255, 0.16);   /* lens body */
+      --ray1: #ffb454; --ray2: #4fd1c5; --ray3: #d7a6ff;
+      --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+        .lens-page { display: grid; gap: 26px; padding-bottom: 8px; }
+    .lens-page h2 { font-size: 1.3rem; margin: 0; }
+    .lens-page h3 { font-size: 1rem; margin: 0; }
+    .lens-page section { padding: 0; }
+    .bench { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
+    
+    .lens-page .card { display: block; padding: 16px; min-width: 0; }
+    .lens-page .card:hover { border-color: var(--border); }
+    .diagram { padding: 10px !important; }
+    svg#bench { width: 100%; height: auto; display: block; }
+    .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.85rem; color: var(--muted); padding: 8px 6px 2px; }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .legend i { width: 18px; height: 3px; border-radius: 2px; display: inline-block; }
+    .status { margin: 8px 6px 0; font-size: 0.95rem; }
+    .status strong { color: var(--optic); }
+    .warn { color: var(--ray1); }
+    #controls { display: grid; gap: 14px 22px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); align-items: start; }
+    #controls fieldset[hidden] { display: none; }
+    fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+    fieldset legend { font-weight: 600; font-size: 0.78rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); padding: 0; margin-bottom: 4px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    #controls label { font-size: 0.82rem; color: var(--muted); gap: 3px; }
+    #controls label b { font-weight: 500; color: var(--fg); font-family: var(--mono); font-size: 0.8rem; }
+    #controls input[type="number"], #controls input[type="text"], #controls select {
+      width: 100%; min-width: 0; font: 500 0.88rem var(--mono); color: var(--fg); background: var(--bg);
+      border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px;
+    }
+    #controls input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; }
+    .seg button { font: 500 0.85rem inherit; font-family: inherit; background: transparent; color: var(--muted); border: 0; padding: 7px 6px; cursor: pointer; }
+    .seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+    button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .hint { font-size: 0.8rem; color: var(--muted); margin: 0; }
+    .readout { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); border-top: 1px solid var(--border); border-left: 1px solid var(--border); margin: 0; }
+    .readout div { padding: 11px 13px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); display: grid; gap: 2px; min-width: 0; }
+    .readout dt { font-size: 0.8rem; color: var(--muted); }
+    .readout dd { margin: 0; font: 500 1rem var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; overflow-x: auto; }
+    .section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; margin-bottom: 10px; }
+    .steps { display: grid; gap: 8px; margin: 0; padding-left: 22px; }
+    .mono, .eq { font-family: var(--mono); font-size: 0.84rem; font-variant-numeric: tabular-nums; }
+    .eq-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+    .eq-card { display: grid !important; gap: 8px; align-content: start; }
+    .eq { background: var(--code-bg); border-radius: 6px; padding: 8px 10px; overflow-x: auto; white-space: nowrap; }
+    .eq-card p { margin: 0; color: var(--muted); font-size: 0.92rem; }
+    ul.plain { margin: 0; padding-left: 18px; display: grid; gap: 6px; color: var(--muted); font-size: 0.92rem; }
+    ul.plain b { color: var(--fg); font-weight: 600; }
+    sub, sup { font-size: 0.72em; }
+    @media (max-width: 420px) { .row3 { grid-template-columns: 1fr 1fr; } }
+    #bench .handle { cursor: grab; touch-action: none; outline: none; }
+    #bench .handle:focus-visible circle:last-child, #bench .handle:focus-visible rect { stroke-width: 3.5; }
+    #bench.dragging, #bench.dragging .handle { cursor: grabbing; }
+  
+}

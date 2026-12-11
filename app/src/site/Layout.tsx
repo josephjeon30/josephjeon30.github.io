@@ -6,18 +6,35 @@ import '@/styles.css'
 import { ContentProvider } from './content'
 import { EditBar } from './EditBar'
 
-export function Layout({ wide = false, children }: { wide?: boolean; children: ReactNode }) {
+interface LayoutProps {
+  /** 1200 px instead of 760. */
+  wide?: boolean
+  /** A width class of the page's own, such as max-w-[1560px]. */
+  maxWidth?: string
+  /** Navigation links, when a page needs something other than Home and Projects. */
+  links?: { href: string; label: string }[]
+  /** Something after the links, such as the Lock button on the writing pages. */
+  navEnd?: ReactNode
+  footer?: ReactNode
+  children: ReactNode
+}
+
+const MAIN_LINKS = [{ href: '/', label: 'Home' }, { href: '/projects/', label: 'Projects' }]
+
+export function Layout({ wide = false, maxWidth, links = MAIN_LINKS, navEnd, footer, children }: LayoutProps) {
   return (
-    <div className={`mx-auto px-4 ${wide ? 'max-w-[1200px]' : 'max-w-[760px]'}`}>
+    <div className={`mx-auto px-4 ${maxWidth ?? (wide ? 'max-w-[1200px]' : 'max-w-[760px]')}`}>
       <nav className="flex items-center justify-between py-6">
         <a href="/" className="font-head text-[1.15rem] font-semibold text-ink no-underline">calybri</a>
         <ul className="m-0 flex list-none gap-5 p-0">
-          <li><a href="/" className="text-muted no-underline hover:text-accent">Home</a></li>
-          <li><a href="/projects/" className="text-muted no-underline hover:text-accent">Projects</a></li>
+          {links.map((l) => (
+            <li key={l.href}><a href={l.href} className="text-muted no-underline hover:text-accent">{l.label}</a></li>
+          ))}
+          {navEnd && <li>{navEnd}</li>}
         </ul>
       </nav>
       {children}
-      <footer className="py-12 text-[0.9rem] text-muted">© 2026 calybri</footer>
+      <footer className="py-12 text-[0.9rem] text-muted">{footer ?? '© 2026 calybri'}</footer>
     </div>
   )
 }

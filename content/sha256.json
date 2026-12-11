@@ -1,0 +1,4 @@
+{
+  "title": "SHA-256 and Bitcoin mining",
+  "intro": "An animated walk from a message's bytes to its 256-bit fingerprint, and how mining turns that function into a lottery."
+}

@@ -1,0 +1,51 @@
+/* Styles for the Central limit theorem page only. Layered so Tailwind utilities still win. */
+
+/* The shared rules come first, in the same layer, so a page rule of equal weight wins. */
+@import "../legacy.css";
+
+@layer components {
+    :root {
+      --bars: var(--accent);     /* histogram bars */
+      --curve: var(--blue);          /* normal curve predicted by the CLT */
+      --grid: var(--border);
+    }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 12px 0 4px; }
+    .controls label { flex-direction: row; align-items: center; gap: 8px; font-size: 0.95rem; }
+    .controls select { padding: 6px 8px; }
+    .controls input[type=range] { width: 180px; accent-color: var(--accent); }
+    .n-value { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 2.5em; display: inline-block; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chart-card { margin: 14px 0 26px; position: relative; }
+    .chart-card h2 { margin: 0; font-size: 1.05rem; }
+    .chart-sub { color: var(--muted); font-size: 0.88rem; margin: 2px 0 6px; }
+    .chart { width: 100%; display: block; }
+    .chart text { fill: var(--muted); font-size: 11px; font-family: inherit; }
+    .chart .axis-line { stroke: var(--border); stroke-width: 1; }
+    .chart .grid { stroke: var(--grid); stroke-width: 1; }
+    .chart .bar { fill: var(--bars); }
+    .chart .bar.dim { opacity: 0.35; }
+    .chart .hit { fill: transparent; }
+    .chart .hit:hover + .bar, .chart .bar.hover { opacity: 0.75; }
+    .chart .curve { fill: none; stroke: var(--curve); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+    .chart .mu { stroke: var(--fg); stroke-width: 1; opacity: 0.55; }
+    .chart .xbar { stroke: var(--fg); stroke-width: 2; }
+    .chart .label { fill: var(--fg); font-size: 12px; }
+    .chart .pick { fill: var(--fg); stroke: var(--card); stroke-width: 2; }
+    .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 0.85rem; color: var(--muted); margin: 0 0 4px; }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .sw-bar { width: 12px; height: 12px; border-radius: 3px; background: var(--bars); }
+    .sw-line { width: 18px; height: 2px; background: var(--curve); border-radius: 1px; }
+    .sw-mark { width: 2px; height: 12px; background: var(--fg); }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 8px 0 4px; }
+    .stat { border-left: 2px solid var(--border); padding: 2px 12px; }
+    .stat .k { color: var(--muted); font-size: 0.78rem; }
+    .stat .v { font-weight: 600; font-variant-numeric: tabular-nums; font-size: 1.05rem; }
+    .tooltip {
+      position: absolute; pointer-events: none; background: var(--fg); color: var(--bg);
+      font-size: 0.82rem; padding: 6px 9px; border-radius: 6px; white-space: nowrap;
+      transform: translate(-50%, calc(-100% - 10px)); display: none; z-index: 2;
+    }
+    .explain { color: var(--fg); }
+    .explain p { margin: 0.6em 0; }
+  
+}

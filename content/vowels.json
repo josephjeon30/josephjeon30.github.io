@@ -5,7 +5,8 @@
     "heading": "Vowel chart",
     "knobs": "knobs",
     "heard": "heard back by the formant tracker",
-    "ref": "textbook averages, men"
+    "ref": "textbook averages, men",
+    "live": "behind: the live sound as a log-mel spectrogram (newest at the right, 50 Hz at the bottom to 8 kHz at the top)"
   },
   "wave": {
     "heading": "Waveform, 40 ms",

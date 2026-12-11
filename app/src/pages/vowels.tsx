@@ -2,7 +2,8 @@
 //
 // The sound is made in public/vowels/voice-worklet.js on the audio thread. This page
 // owns the knobs, tells the worklet about them, and draws three views of a short clip
-// that lib/dsp.js synthesizes with the same equations.
+// that lib/dsp.js synthesizes with the same equations. Behind the vowel chart it also
+// draws a scrolling log-mel spectrogram of the sound that is actually playing.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
@@ -147,6 +148,74 @@ function drawSpectrum(canvas: HTMLCanvasElement, x: Float64Array, formants: numb
   g.stroke()
 }
 
+// ---------- the live spectrogram behind the chart ----------
+
+const MEL_BANDS = 64, MEL_LO = 50, MEL_HI = 8000, MEL_COLS = 300
+const mel = (hz: number) => 2595 * Math.log10(1 + hz / 700)
+const melToHz = (m: number) => 700 * (10 ** (m / 2595) - 1)
+
+/** Triangular mel filters over an analyser's bins: for each band, the bins it covers and their weights. */
+function melFilters(binHz: number, bins: number) {
+  const edges = Array.from({ length: MEL_BANDS + 2 }, (_, i) => melToHz(mel(MEL_LO) + (mel(MEL_HI) - mel(MEL_LO)) * i / (MEL_BANDS + 1)))
+  return Array.from({ length: MEL_BANDS }, (_, b) => {
+    const [lo, mid, hi] = [edges[b], edges[b + 1], edges[b + 2]]
+    const taps: [number, number][] = []
+    for (let k = Math.ceil(lo / binHz); k * binHz < hi && k < bins; k++) {
+      const hz = k * binHz
+      taps.push([k, hz <= mid ? (hz - lo) / (mid - lo) : (hi - hz) / (hi - mid)])
+    }
+    if (!taps.length) taps.push([Math.min(bins - 1, Math.round(mid / binHz)), 1])   // a band narrower than one bin
+    return taps
+  })
+}
+
+/**
+ * Keep a scrolling picture of the analyser's output and paint it into `canvas`, inside
+ * the chart's plot area. Returns a function that stops it.
+ */
+function runSpectrogram(canvas: HTMLCanvasElement, analyser: AnalyserNode) {
+  const bins = analyser.frequencyBinCount
+  const filters = melFilters(analyser.context.sampleRate / analyser.fftSize, bins)
+  const db = new Float32Array(bins)
+  const strip = document.createElement('canvas')
+  strip.width = MEL_COLS; strip.height = MEL_BANDS
+  const sg = strip.getContext('2d') as CanvasRenderingContext2D
+  const column = sg.createImageData(1, MEL_BANDS)
+  const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+  const cool = rgb(C.sky), hot = rgb(C.accent)
+  let frame = 0, quiet = 0
+
+  const tick = () => {
+    frame = requestAnimationFrame(tick)
+    analyser.getFloatFrequencyData(db)
+    let loudest = 0
+    for (let b = 0; b < MEL_BANDS; b++) {
+      let power = 0
+      for (const [k, wgt] of filters[b]) power += wgt * 10 ** (db[k] / 10)
+      // Log of the band's power, from 0 (silence, -95 dB) to 1 (-35 dB).
+      const v = Math.min(1, Math.max(0, (10 * Math.log10(power + 1e-12) + 95) / 60))
+      loudest = Math.max(loudest, v)
+      const o = (MEL_BANDS - 1 - b) * 4
+      for (let c = 0; c < 3; c++) column.data[o + c] = cool[c] + (hot[c] - cool[c]) * v
+      column.data[o + 3] = 255 * v ** 1.5
+    }
+    // Stop scrolling once a silence has crossed the whole picture: nothing left to show.
+    quiet = loudest > 0.02 ? 0 : quiet + 1
+    if (quiet > MEL_COLS) return
+    sg.globalCompositeOperation = 'copy'
+    sg.drawImage(strip, -1, 0)
+    sg.globalCompositeOperation = 'source-over'
+    sg.putImageData(column, MEL_COLS - 1, 0)
+
+    const { g, w, h } = fit(canvas)
+    g.globalAlpha = 0.45
+    g.imageSmoothingEnabled = true
+    g.drawImage(strip, PAD.l, PAD.t, w - PAD.l - PAD.r, h - PAD.t - PAD.b)
+  }
+  tick()
+  return () => cancelAnimationFrame(frame)
+}
+
 // ---------- the page ----------
 
 function Vowels() {
@@ -155,9 +224,10 @@ function Vowels() {
   const [heard, setHeard] = useState<number[]>([NaN, NaN])
   const [resized, setResized] = useState(0)
   const [audioNote, setAudioNote] = useState('')
+  const live = useRef<HTMLCanvasElement>(null)
   const chart = useRef<HTMLCanvasElement>(null), wave = useRef<HTMLCanvasElement>(null), spectrum = useRef<HTMLCanvasElement>(null)
   // Live sound state. Kept outside React's state because the audio thread reads it between renders.
-  const audio = useRef<{ ctx?: AudioContext; voice?: AudioWorkletNode; down: boolean; sustained: boolean; knobs: Knobs }>(
+  const audio = useRef<{ ctx?: AudioContext; voice?: AudioWorkletNode; stopLive?: () => void; down: boolean; sustained: boolean; knobs: Knobs }>(
     { down: false, sustained: false, knobs })
   audio.current.knobs = knobs
 
@@ -185,7 +255,12 @@ function Vowels() {
     a.ctx = ctx
     ctx.audioWorklet.addModule('/vowels/voice-worklet.js').then(() => {
       a.voice = new AudioWorkletNode(ctx, 'voice', { numberOfInputs: 0, outputChannelCount: [1] })
+      // The speakers hear the voice directly; the analyser listens in for the spectrogram.
       a.voice.connect(ctx.destination)
+      const analyser = new AnalyserNode(ctx, { fftSize: 4096, smoothingTimeConstant: 0 })
+      a.voice.connect(analyser)
+      readTheme()
+      if (live.current) a.stopLive = runSpectrogram(live.current, analyser)
       sendKnobs(true)
       sendLevel()
     }).catch(() => setAudioNote('Could not start the audio engine.'))
@@ -231,6 +306,7 @@ function Vowels() {
     window.addEventListener('resize', onResize)
     document.addEventListener('keydown', onKey)
     return () => {
+      audio.current.stopLive?.()
       window.removeEventListener('pointerup', release)
       window.removeEventListener('pointercancel', release)
       window.removeEventListener('resize', onResize)
@@ -259,16 +335,20 @@ function Vowels() {
       <div className="mt-5 grid gap-9 min-[800px]:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <div className="min-w-0">
           <T doc={DOC} k="chart.heading" as="h3" className={heading} />
+          <div className="relative">
+          <canvas ref={live} aria-hidden="true" className="pointer-events-none absolute inset-0 size-full" />
           <canvas
             ref={chart} role="img" aria-label="Vowel chart: F2 across, F1 down. Drag to set both."
-            className="block aspect-[5/4] w-full cursor-crosshair touch-none"
+            className="relative block aspect-[5/4] w-full cursor-crosshair touch-none"
             onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); hold(true); chartTo(e); e.preventDefault() }}
             onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) chartTo(e) }}
           />
+          </div>
           <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[0.85rem] text-muted">
             <span><i className="mr-1.5 inline-block size-2.5 rounded-full bg-accent align-[-1px]" /><T doc={DOC} k="chart.knobs" /></span>
             <span><i className="mr-1.5 inline-block size-2.5 rounded-full border-2 border-ink align-[-1px]" /><T doc={DOC} k="chart.heard" /></span>
             <span><b className="mr-1.5 font-semibold text-sky">ɑ</b><T doc={DOC} k="chart.ref" /></span>
+            <span><i className="mr-1.5 inline-block h-2.5 w-4 rounded-sm bg-gradient-to-r from-sky to-accent align-[-1px] opacity-70" /><T doc={DOC} k="chart.live" /></span>
           </div>
           <p className="mt-2 mb-0 font-mono text-[0.85rem] leading-normal whitespace-pre">
             {`knobs  F1${pad(knobs.f1)}  F2${pad(knobs.f2)}\nheard  F1${pad(heard[0])}  F2${pad(heard[1])}`}

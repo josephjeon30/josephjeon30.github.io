@@ -1,0 +1,9 @@
+import{n as e}from"./rolldown-runtime-Dl_DZoUm.js";import{at as t,b as n,n as r,r as i,t as a}from"./Layout-DBdF7u71.js";import{t as o}from"./pycells-BLeZLZXw.js";/* empty css               */var s=e(t(),1),c=n();function l({code:e}){let t=(0,s.useRef)(null);return(0,s.useEffect)(()=>{let n=document.createElement(`pre`);n.dataset.executable=`true`,n.dataset.language=`python`,n.textContent=e,t.current.replaceChildren(n),o(t.current)},[e]),(0,c.jsx)(`div`,{ref:t})}var u={title:`Interactive demo`,intro:`These cells run real Python right in your browser. Edit any cell and press Run (or Shift+Enter). Cells share variables, like a notebook.`,cells:[{heading:`Hello, Python`},{heading:`A plot`},{heading:`Cells share state`}]},d=`content/demo.json`,f=[`import sys
+print("Running Python", sys.version.split()[0])`,`import numpy as np
+import matplotlib.pyplot as plt
+
+x = np.linspace(0, 4 * np.pi, 400)
+plt.plot(x, np.sin(x) * np.exp(-x / 8))
+plt.title("Damped sine")
+plt.show()`,`# x was defined in the cell above — the last expression is displayed
+f"x has {len(x)} points, max {x.max():.2f}"`];function p(){return(0,c.jsx)(a,{links:[{href:`/`,label:`Home`}],footer:(0,c.jsx)(`a`,{href:`/`,children:`← Back home`}),children:(0,c.jsxs)(`div`,{className:`legacy`,children:[(0,c.jsxs)(`header`,{className:`hero`,children:[(0,c.jsx)(i,{doc:d,k:`title`,as:`h1`}),(0,c.jsx)(i,{doc:d,k:`intro`,as:`p`})]}),(0,c.jsxs)(`section`,{children:[(0,c.jsx)(`button`,{className:`run-btn`,id:`py-run-all`,children:`Run all`}),(0,c.jsx)(`span`,{id:`py-status`})]}),f.map((e,t)=>(0,c.jsxs)(`section`,{children:[(0,c.jsx)(i,{doc:d,k:`cells.${t}.heading`,as:`h2`}),(0,c.jsx)(l,{code:e})]},t))]})})}r((0,c.jsx)(p,{}),{[d]:u});

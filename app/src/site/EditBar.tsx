@@ -40,7 +40,7 @@ export function EditBar() {
   }
 
   return (
-    <div className="fixed right-4 bottom-4 z-50 flex max-w-[calc(100vw-2rem)] flex-wrap items-center justify-end gap-2 text-sm">
+    <div data-edit-ui="" className="fixed right-4 bottom-4 z-50 flex max-w-[calc(100vw-2rem)] flex-wrap items-center justify-end gap-2 text-sm">
       {note && <span role="status" className="rounded bg-well px-3 py-1.5 text-muted">{note}</span>}
       {!editing && (
         <GlassButton material="tinted" className="bg-accent text-on-accent" onClick={() => { setNote(''); setEditing(true) }}>
@@ -50,7 +50,7 @@ export function EditBar() {
       {editing && (
         <>
           <span className="rounded bg-well px-3 py-1.5 text-muted">
-            {changes === 0 ? 'Click any outlined text to change it' : `${changes} change${changes === 1 ? '' : 's'}`}
+            {changes === 0 ? 'Click any text to change it' : `${changes} change${changes === 1 ? '' : 's'}`}
           </span>
           {needsPassword && (
             <input

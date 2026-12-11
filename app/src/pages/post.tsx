@@ -37,7 +37,7 @@ function PostPage() {
 
   return (
     <Layout links={BLOG_LINKS} footer={<a href="/blog/">← All posts</a>}>
-      <article className="legacy">
+      <article className="legacy" data-no-edit="">
         <header className="post-header">
           <h1>{error || (post ? post.title : 'Loading…')}</h1>
           <div className="post-meta">

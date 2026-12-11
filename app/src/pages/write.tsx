@@ -90,7 +90,7 @@ function Write() {
   useEffect(() => { init() }, [])
   return (
     <Layout wide links={[{ href: '/blog/', label: 'Blog' }, { href: '/write/manage/', label: 'Manage posts' }]} navEnd={LOCK} footer="">
-      <Body />
+      <div data-no-edit="" className="contents"><Body /></div>
     </Layout>
   )
 }

@@ -34,7 +34,7 @@ function Blog() {
             : !posts ? <p className="muted">Loading…</p>
             : !posts.length ? <p className="muted">No posts yet.</p>
             : (
-              <ul className="post-list">
+              <ul className="post-list" data-no-edit="">
                 {posts.map((p) => {
                   const project = projects.find((x) => x.slug === p.project)
                   return (

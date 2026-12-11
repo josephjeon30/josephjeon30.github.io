@@ -2,12 +2,18 @@
 // not in the components. Pages are built with the text as it was at build time, then
 // fetch the current files when they load, so an edit shows up without a rebuild.
 //
-// Edit mode makes every <T> on the page editable in place. Saving reads the latest
-// files from GitHub, applies the changed strings, and commits them.
+// Edit mode makes every <T> on the page editable in place, and any other text too
+// (see freeEdit.ts; those edits are kept per page in content/text.json). Saving reads
+// the latest files from GitHub, applies the changed strings, and commits them.
 
 import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 
+import { setOverrides, startEditing, stopEditing } from './freeEdit'
 import { commitFiles, readFile } from './github'
+
+/** Edits to text that is not a <T>: page address -> the page's own text -> replacement. */
+export const TEXT = 'content/text.json'
+const PAGE = typeof location === 'undefined' ? '/' : location.pathname.replace(/index\.html$/, '')
 
 type Json = any
 type Docs = Record<string, Json>
@@ -50,6 +56,22 @@ export function ContentProvider({ initial, children }: { initial: Docs; children
   const [docs, setDocs] = useState<Docs>(initial)
   const [edits, setEdits] = useState<Edits>({})
   const [editing, setEditing] = useState(false)
+  /** Unsaved edits to other text: the page's own text -> replacement. */
+  const [textEdits, setTextEdits] = useState<Record<string, string>>({})
+  const savedText: Record<string, string> = useMemo(() => docs[TEXT]?.[PAGE] ?? {}, [docs])
+
+  useEffect(() => { setOverrides({ ...savedText, ...textEdits }) }, [savedText, textEdits])
+
+  useEffect(() => {
+    if (!editing) return
+    startEditing((src, value) => setTextEdits((t) => {
+      const next = { ...t }
+      if (value === (savedText[src] ?? src)) delete next[src]   // typed back to what is saved
+      else next[src] = value
+      return next
+    }))
+    return stopEditing
+  }, [editing, savedText])
 
   // Pick up text edited since this page was built.
   useEffect(() => {
@@ -72,28 +94,43 @@ export function ContentProvider({ initial, children }: { initial: Docs; children
     })
   }, [docs])
 
-  const discard = useCallback(() => { setEdits({}); setEditing(false) }, [])
+  const discard = useCallback(() => { setEdits({}); setTextEdits({}); setEditing(false) }, [])
 
   const save = useCallback(async (token: string) => {
     const paths = Object.keys(edits)
-    if (!paths.length) return
     const updated: Docs = {}
+    if (Object.keys(textEdits).length) {
+      const fresh = JSON.parse(await readFile(token, TEXT))
+      const page = { ...fresh[PAGE] }
+      for (const [src, value] of Object.entries(textEdits)) {
+        if (value === src) delete page[src]
+        else page[src] = value
+      }
+      if (Object.keys(page).length) fresh[PAGE] = page
+      else delete fresh[PAGE]
+      updated[TEXT] = fresh
+    }
     for (const path of paths) {
       const fresh = JSON.parse(await readFile(token, path))   // never overwrite with a stale copy
       for (const [key, value] of Object.entries(edits[path])) setAt(fresh, key, value)
       updated[path] = fresh
     }
+    if (!Object.keys(updated).length) return
     await commitFiles(
       token,
-      paths.map((path) => ({ path, content: JSON.stringify(updated[path], null, 2) + '\n' })),
+      Object.keys(updated).map((path) => ({ path, content: JSON.stringify(updated[path], null, 2) + '\n' })),
       `Edit text on ${location.pathname}`,
     )
     setDocs((d) => ({ ...d, ...updated }))
     setEdits({})
+    setTextEdits({})
     setEditing(false)
-  }, [edits])
+  }, [edits, textEdits])
 
-  const changes = useMemo(() => Object.values(edits).reduce((n, e) => n + Object.keys(e).length, 0), [edits])
+  const changes = useMemo(
+    () => Object.values(edits).reduce((n, e) => n + Object.keys(e).length, 0) + Object.keys(textEdits).length,
+    [edits, textEdits],
+  )
   const value = useMemo(
     () => ({ docs, edits, editing, changes, setEditing, edit, discard, save }),
     [docs, edits, editing, changes, edit, discard, save],
@@ -111,9 +148,10 @@ export function useText(doc: string, k: string): string {
 export function T({ doc, k, as = 'span', className }: { doc: string; k: string; as?: string; className?: string }) {
   const { editing, edit } = useContent()
   const value = useText(doc, k)
-  if (!editing) return createElement(as, { className }, value)
+  if (!editing) return createElement(as, { className, 'data-t': '' }, value)
   return createElement(as, {
     className,
+    'data-t': '',
     contentEditable: 'plaintext-only',
     suppressContentEditableWarning: true,
     spellCheck: true,

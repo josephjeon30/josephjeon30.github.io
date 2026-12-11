@@ -59,7 +59,7 @@ function Manage() {
   useEffect(() => { init() }, [])
   return (
     <Layout links={[{ href: '/blog/', label: 'Blog' }, { href: '/write/', label: 'Write' }]} navEnd={LOCK} footer="">
-      <Body />
+      <div data-no-edit="" className="contents"><Body /></div>
     </Layout>
   )
 }

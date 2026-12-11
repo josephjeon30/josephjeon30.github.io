@@ -36,3 +36,4 @@
 /* Edit mode: every editable piece of text gets a dashed outline. */
 [contenteditable] { outline: 1px dashed var(--color-accent); outline-offset: 3px; border-radius: 2px; cursor: text; }
 [contenteditable]:focus { outline-style: solid; }
+[data-edit-hover] { outline: 1px dashed var(--color-sky); outline-offset: 3px; border-radius: 2px; cursor: text; }

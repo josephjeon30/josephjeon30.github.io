@@ -5,6 +5,9 @@ import { T } from '@/site/content'
 import { Layout, mount } from '@/site/Layout'
 
 import content from '../../../content/pythia.json'
+import runData from '../data/pythia-runs.json'
+
+const RUNS = runData as Run[]
 
 const DOC = 'content/pythia.json'
 
@@ -74,28 +77,80 @@ function SplitFigure() {
   )
 }
 
-/** An illustration of a permutation test: scores on shuffled prices, and one real score. */
-function PermutationFigure() {
-  const bars = 25
-  const heights = Array.from({ length: bars }, (_, i) => Math.exp(-(((i - 9) / 3.4) ** 2)))
-  const x0 = 40, bw = 22
-  const real = x0 + 22.5 * bw
+interface Run {
+  key: string; from: string; to: string
+  real: number[]; paths: number[][]
+  shuffles: number; beats: number
+  hist: { lo: number; hi: number; counts: number[] }
+  is: { sharpe: number; p: number }
+  oos: { sharpe: number; p: number }
+}
+
+const line = (ys: number[], x0: number, x1: number, y: (v: number) => number) =>
+  ys.map((v, i) => `${i ? 'L' : 'M'}${(x0 + ((x1 - x0) * i) / (ys.length - 1)).toFixed(1)} ${y(v).toFixed(1)}`).join('')
+
+/** One real run: the strategy's return on real prices over its returns on shuffled prices,
+ *  and where its Sharpe ratio falls among the shuffled ones. */
+function RunFigure({ run }: { run: Run }) {
+  const all = run.paths.flat().concat(run.real)
+  const lo = Math.min(...all), hi = Math.max(...all)
+  const X0 = 52, X1 = 478, Y0 = 24, Y1 = 232
+  const y = (v: number) => Y1 - ((v - lo) / (hi - lo)) * (Y1 - Y0)
+  const step = [0.25, 0.5, 1, 2].find((s) => (hi - lo) / s <= 6) ?? 4
+  const ticks: number[] = []
+  for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) ticks.push(Math.round(t * 100) / 100)
+
+  const { counts } = run.hist
+  const HX0 = 520, HX1 = 738
+  const top = Math.max(...counts)
+  const bw = (HX1 - HX0) / counts.length
+  const hx = (v: number) => HX0 + ((v - run.hist.lo) / (run.hist.hi - run.hist.lo)) * (HX1 - HX0)
+  const year = (d: string) => d.slice(0, 4)
+
   return (
-    <div className={SCROLL}><svg viewBox="0 0 760 230" className={FRAME} role="img"
-      aria-label="Illustration: a histogram of scores on shuffled prices, with the score on real prices marked far to the right">
-      <rect width="760" height="230" fill={WELL} />
-      {heights.map((h, i) => (
-        <rect key={i} x={x0 + i * bw} y={180 - Math.max(0.012, h) * 130} width={bw - 3} height={Math.max(0.012, h) * 130} fill={BLUE} opacity={0.75} />
+    <div className={SCROLL}><svg viewBox="0 0 760 270" className={FRAME} role="img"
+      aria-label={`Return on real prices against ${run.shuffles} shuffled histories, and a histogram of the shuffled Sharpe ratios with the real one at ${run.is.sharpe}`}>
+      <rect width="760" height="270" fill={WELL} />
+      {ticks.map((t) => (
+        <g key={t}>
+          <line x1={X0} y1={y(t)} x2={X1} y2={y(t)} stroke={RULE} strokeWidth={t === 0 ? 1.5 : 0.75} />
+          <text x={X0 - 7} y={y(t) + 4} textAnchor="end" fontSize={11} fill={MUTED}>{`${t > 0 ? '+' : ''}${t}%`}</text>
+        </g>
       ))}
-      <line x1={30} y1={180} x2={730} y2={180} stroke={RULE} strokeWidth={2} />
-      <line x1={real} y1={40} x2={real} y2={180} stroke={LEAF} strokeWidth={2.5} />
-      <circle cx={real} cy={40} r={5} fill={LEAF} />
-      <text x={real + 12} y={45} fontSize={13} fill={LEAF}>score on real prices</text>
-      <text x={x0 + 9.5 * bw} y={36} textAnchor="middle" fontSize={13} fill={BLUE}>scores on shuffled prices</text>
-      <text x={30} y={204} fontSize={12} fill={MUTED}>worse</text>
-      <text x={730} y={204} textAnchor="end" fontSize={12} fill={MUTED}>better</text>
-      <text x={380} y={220} textAnchor="middle" fontSize={12} fill={MUTED}>illustration, not real results</text>
+      <g fill="none" stroke={MUTED} strokeWidth={0.6} opacity={0.22}>
+        {run.paths.map((p, i) => <path key={i} d={line(p, X0, X1, y)} />)}
+      </g>
+      <path d={line(run.real, X0, X1, y)} fill="none" stroke={BLUE} strokeWidth={2} strokeLinejoin="round" />
+      <text x={X0} y={252} fontSize={11} fill={MUTED}>{year(run.from)}</text>
+      <text x={X1} y={252} textAnchor="end" fontSize={11} fill={MUTED}>{year(run.to)}</text>
+
+      {counts.map((c, i) => c > 0 && (
+        <rect key={i} x={HX0 + i * bw + 0.75} y={Y1 - (c / top) * (Y1 - Y0 - 22)} width={bw - 1.5} height={(c / top) * (Y1 - Y0 - 22)} fill={MUTED} opacity={0.6} />
+      ))}
+      <line x1={HX0} y1={Y1} x2={HX1} y2={Y1} stroke={RULE} strokeWidth={1.5} />
+      <line x1={hx(run.is.sharpe)} y1={Y0 + 8} x2={hx(run.is.sharpe)} y2={Y1} stroke={BLUE} strokeWidth={2.5} />
+      <text x={hx(run.is.sharpe)} y={Y0} textAnchor="end" fontSize={12} fontWeight={600} fill={BLUE}>{run.is.sharpe.toFixed(2)}</text>
+      {[run.hist.lo, 0, run.hist.hi].map((v, i) => (
+        <text key={i} x={hx(v)} y={252} textAnchor={i === 0 ? 'start' : i === 2 ? 'end' : 'middle'} fontSize={11} fill={MUTED}>{v.toFixed(1)}</text>
+      ))}
     </svg></div>
+  )
+}
+
+const GATE = { sharpe: 0.8, p: 0.01 }   // the same numbers as the gate table above
+
+/** One half of a run's result in words: its two scores and whether they clear the gate. */
+function Verdict({ label, r, beats, shuffles }: { label: 'is' | 'oos'; r: { sharpe: number; p: number }; beats?: number; shuffles?: number }) {
+  const ok = r.sharpe >= GATE.sharpe && r.p <= GATE.p
+  return (
+    <p className="m-0 text-[0.92rem]">
+      <T doc={DOC} k={`runs.labels.${label}`} className="text-muted" />{' '}
+      <T doc={DOC} k="runs.labels.sharpe" /> <span className="font-mono text-[0.86rem]">{r.sharpe.toFixed(2)}</span>,{' '}
+      <T doc={DOC} k="runs.labels.p" /> <span className="font-mono text-[0.86rem]">{r.p.toFixed(3)}</span>
+      {beats !== undefined && <> ({beats} of {shuffles} <T doc={DOC} k="runs.labels.beats" />)</>}
+      {' · '}
+      <T doc={DOC} k={`runs.labels.${ok ? 'passed' : 'failed'}`} className={ok ? 'font-semibold text-leaf' : 'font-semibold text-accent'} />
+    </p>
   )
 }
 
@@ -174,10 +229,28 @@ function Pythia() {
           <SplitFigure />
           <T doc={DOC} k="figures.split" as="figcaption" className="mt-2 text-[0.85rem] text-dim" />
         </figure>
-        <figure className="m-0 mt-6">
-          <PermutationFigure />
-          <T doc={DOC} k="figures.perm" as="figcaption" className="mt-2 text-[0.85rem] text-dim" />
-        </figure>
+      </section>
+
+      <section className="py-7">
+        <T doc={DOC} k="runs.heading" as="h2" className={H2} />
+        <T doc={DOC} k="runs.intro" as="p" className={P} />
+        <p className="m-0 mb-2 flex flex-wrap gap-x-5 gap-y-1 text-[0.85rem] text-muted">
+          <span><span className="mr-1.5 inline-block h-0.5 w-5 bg-sky align-middle" /><T doc={DOC} k="runs.legend.real" /></span>
+          <span><span className="mr-1.5 inline-block h-0.5 w-5 bg-muted/60 align-middle" /><T doc={DOC} k="runs.legend.shuffled" /></span>
+          <span><span className="mr-1.5 inline-block size-2.5 bg-muted/60 align-middle" /><T doc={DOC} k="runs.legend.hist" /></span>
+        </p>
+        {RUNS.map((run, i) => (
+          <figure key={run.key} className="m-0 mb-8">
+            <RunFigure run={run} />
+            <figcaption className="mt-3">
+              <T doc={DOC} k={`runs.items.${i}.title`} as="h3" className="m-0 text-[1.1rem]" />
+              <T doc={DOC} k={`runs.items.${i}.text`} as="p" className="m-0 mb-1.5 text-muted" />
+              <Verdict label="is" r={run.is} beats={run.beats} shuffles={run.shuffles} />
+              <Verdict label="oos" r={run.oos} />
+            </figcaption>
+          </figure>
+        ))}
+        <T doc={DOC} k="runs.caveat" as="p" className="m-0 text-[0.95rem] text-muted" />
       </section>
 
       <section className="py-7">

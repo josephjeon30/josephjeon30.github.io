@@ -19,7 +19,7 @@
       },
       {
         "name": "Backtest.",
-        "text": "The strategy is run over years of 4-hour forex bars across several currency pairs at once, with costs."
+        "text": "The strategy is run over years of 4-hour price bars across a basket of markets at once, with costs."
       },
       {
         "name": "Feedback.",
@@ -71,8 +71,7 @@
     ]
   },
   "figures": {
-    "split": "The model's feedback comes only from the working set. The held-out set is scored once, at the end.",
-    "perm": "Each bar is one shuffled history. A real result has to sit far out to the right of what shuffling produces."
+    "split": "The model's feedback comes only from the working set. The held-out set is scored once, at the end."
   },
   "blind": {
     "heading": "Why the model never sees the held-out results",
@@ -84,7 +83,7 @@
       "The machinery works end to end: ideas are queued, written, checked, repaired, scored and reported without me watching.",
       "Most ideas fail, and that is the system doing its job. A strategy that looks fine on a chart usually turns out to be indistinguishable from luck once costs and shuffled prices are involved.",
       "The small model is a translator, not a researcher. It is reliable at turning a precise spec into code when the checks catch its mistakes, and poor at coming up with ideas, so ideas are written outside the loop.",
-      "Passing the gate would be a reason to look harder at a strategy, not proof that it makes money. Nothing has been traded."
+      "Two combinations have cleared the gate, including Run A above. That is a reason to look harder at them, not proof that they make money: they came out of a wide search, and the deciding evidence is how they do going forward on paper. Nothing has been traded with real money."
     ]
   },
   "gate": {
@@ -109,5 +108,38 @@
         "perms": "1,000"
       }
     ]
+  },
+  "runs": {
+    "heading": "Three real runs",
+    "intro": "These are actual results from the loop, not illustrations. Each chart shows one strategy on the working set: the blue line is its return on real prices, and the gray lines are the same strategy on shuffled copies of those prices. The histogram beside it shows the score on every shuffle, with the real score marked.",
+    "legend": {
+      "real": "real prices",
+      "shuffled": "100 of the 500 shuffled histories",
+      "hist": "Sharpe ratio on all 500 shuffles"
+    },
+    "labels": {
+      "is": "Working set:",
+      "oos": "Held out:",
+      "sharpe": "Sharpe",
+      "p": "p",
+      "beats": "shuffles did as well",
+      "passed": "passed",
+      "failed": "failed"
+    },
+    "items": [
+      {
+        "title": "Run A: passed both halves",
+        "text": "Three weak signals combined into one position, each given equal risk. No shuffle matched it on the working set, and it did better still on the held-out data."
+      },
+      {
+        "title": "Run B: good, but not good enough",
+        "text": "Four signals combined the same way. It cleared the working set, then fell short of both thresholds on the held-out data. Close does not count."
+      },
+      {
+        "title": "Run C: fell apart",
+        "text": "Two signals that both have to agree before it trades, so it trades rarely. It looked as convincing as the others on the working set and did nothing on the held-out data. This is the failure the held-out set exists to catch."
+      }
+    ],
+    "caveat": "One more caution applies to all three. They are the best survivors of a search over several hundred combinations, and a wide search turns up good-looking results on noise too: when the whole search was rerun on shuffled prices, its best find was often this good. The returns are also small in absolute terms, because each position is a small slice of an evenly weighted basket."
   }
 }

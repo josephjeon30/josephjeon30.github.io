@@ -66,7 +66,7 @@
       },
       {
         "name": "The gate.",
-        "text": "To pass, a strategy needs a good enough risk-adjusted return and a small enough permutation p-value on the working set, and then both again on the held-out set."
+        "text": "To pass, a strategy has to clear every number in the table below: first on the working set, and only then on the held-out set."
       }
     ]
   },
@@ -85,6 +85,29 @@
       "Most ideas fail, and that is the system doing its job. A strategy that looks fine on a chart usually turns out to be indistinguishable from luck once costs and shuffled prices are involved.",
       "The small model is a translator, not a researcher. It is reliable at turning a precise spec into code when the checks catch its mistakes, and poor at coming up with ideas, so ideas are written outside the loop.",
       "Passing the gate would be a reason to look harder at a strategy, not proof that it makes money. Nothing has been traded."
+    ]
+  },
+  "gate": {
+    "caption": "The Sharpe ratio is annualized and measured on the whole portfolio of pairs, after costs. The p-value is the share of shuffled histories on which the strategy scored at least as well as it did on real prices, so 0.01 allows at most 4 of the 500 shuffles, or 9 of the 1,000.",
+    "head": {
+      "set": "Data",
+      "sharpe": "Sharpe ratio",
+      "p": "Permutation p-value",
+      "perms": "Shuffled histories"
+    },
+    "rows": [
+      {
+        "set": "Working set (first 70%)",
+        "sharpe": "at least 0.8",
+        "p": "at most 0.01",
+        "perms": "500"
+      },
+      {
+        "set": "Held-out set (last 30%)",
+        "sharpe": "at least 0.8",
+        "p": "at most 0.01",
+        "perms": "1,000"
+      }
     ]
   }
 }

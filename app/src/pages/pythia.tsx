@@ -106,6 +106,8 @@ const EXAMPLE = `def signals(df):
     # +1 = long, -1 = short, 0 = out of the market
     return np.sign(fast - slow).fillna(0)`
 
+const COLS = ['set', 'sharpe', 'p', 'perms'] as const
+
 const H2 = 'm-0 mb-3 text-[1.45rem]'
 const P = 'm-0 mb-4'
 
@@ -149,6 +151,25 @@ function Pythia() {
             </div>
           ))}
         </dl>
+        <figure className="m-0 mt-2">
+          <div className="overflow-x-auto rounded-lg border border-rule">
+            <table className="w-full min-w-[520px] border-collapse text-left text-[0.92rem]">
+              <thead>
+                <tr className="bg-well">
+                  {COLS.map((c) => <T key={c} doc={DOC} k={`gate.head.${c}`} as="th" className="px-3 py-2 font-semibold" />)}
+                </tr>
+              </thead>
+              <tbody>
+                {content.gate.rows.map((_, i) => (
+                  <tr key={i} className="border-t border-rule">
+                    {COLS.map((c) => <T key={c} doc={DOC} k={`gate.rows.${i}.${c}`} as="td" className={`px-3 py-2 ${c === 'set' ? '' : 'font-mono text-[0.86rem]'}`} />)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <T doc={DOC} k="gate.caption" as="figcaption" className="mt-2 text-[0.85rem] text-dim" />
+        </figure>
         <figure className="m-0 mt-6">
           <SplitFigure />
           <T doc={DOC} k="figures.split" as="figcaption" className="mt-2 text-[0.85rem] text-dim" />

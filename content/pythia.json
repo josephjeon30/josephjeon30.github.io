@@ -1,0 +1,90 @@
+{
+  "title": "Pythia",
+  "intro": "A research loop for trading strategies. Ideas go in as plain-language specs, a small language model on my laptop turns each one into code, and a backtester decides whether the result is anything more than luck. It is backtest only: nothing here trades real money.",
+  "loop": {
+    "heading": "The loop",
+    "text": "Pythia runs unattended. It takes the next idea from a queue, gets it written as code, tests it, sends broken code back for repair, and records the verdict. It stops when a strategy clears every check, and waits when the queue runs out of ideas.",
+    "steps": [
+      {
+        "name": "Idea.",
+        "text": "Each idea is a written spec: the reason the edge might exist, the exact rules, and what the finished strategy should look like, such as roughly how often it trades and how much of the time it is in the market."
+      },
+      {
+        "name": "Code.",
+        "text": "A local model translates the spec into one Python function. It is told to implement the rules exactly and not to invent any of its own."
+      },
+      {
+        "name": "Checks.",
+        "text": "The code is inspected before it runs, then tested for cheating and compared against what the spec said it should do."
+      },
+      {
+        "name": "Backtest.",
+        "text": "The strategy is run over years of 4-hour forex bars across several currency pairs at once, with costs."
+      },
+      {
+        "name": "Feedback.",
+        "text": "Errors and failed checks go back to the model with a hint until the code runs and does what the spec says. A weak result is not sent back for tuning: it is the verdict on the idea, which is logged before the loop moves on."
+      }
+    ]
+  },
+  "contract": {
+    "heading": "What a strategy is",
+    "text": "Every strategy is the same shape: a function that receives a table of price bars and returns, for each bar, a position between -1 (fully short) and 1 (fully long). Keeping the shape this narrow is what makes the rest checkable.",
+    "note": "A toy example of the shape, not one of the strategies being tested."
+  },
+  "checks": {
+    "heading": "The safeguards",
+    "intro": "A backtest is easy to fool, and a model writing code will fool it by accident. Most of the work in Pythia is the part that refuses to be fooled.",
+    "items": [
+      {
+        "name": "Code checks.",
+        "text": "Before anything runs, the code is parsed and rejected if it imports anything beyond NumPy, pandas and math, or touches files, the network or Python internals."
+      },
+      {
+        "name": "No looking ahead.",
+        "text": "The strategy is run on the full history and again on a history cut short. If any past position changes when later bars are removed, the code was using the future, and it is rejected."
+      },
+      {
+        "name": "Next-bar execution.",
+        "text": "A position decided at the close of one bar is only held from the next bar onward, so a strategy can never trade at a price it has already seen."
+      },
+      {
+        "name": "Costs.",
+        "text": "Every change of position is charged a cost, so a strategy that looks good only because it trades constantly for free does not survive."
+      },
+      {
+        "name": "Does what the spec says.",
+        "text": "Code that runs is not the same as code that is right. The strategy's behavior is measured (the positions it takes, how often it changes them, its time in the market) and compared with what the idea expected."
+      },
+      {
+        "name": "Held-out data.",
+        "text": "The first 70% of the history is the working set. The last 30% is held out and used once, for the final verdict."
+      },
+      {
+        "name": "Permutation tests.",
+        "text": "The price history is shuffled many times so that each copy keeps the same sizes of moves but loses the order they came in. The strategy is rerun on every copy. If it does about as well on shuffled prices as on real ones, it found nothing real."
+      },
+      {
+        "name": "The gate.",
+        "text": "To pass, a strategy needs a good enough risk-adjusted return and a small enough permutation p-value on the working set, and then both again on the held-out set."
+      }
+    ]
+  },
+  "figures": {
+    "split": "The model's feedback comes only from the working set. The held-out set is scored once, at the end.",
+    "perm": "Each bar is one shuffled history. A real result has to sit far out to the right of what shuffling produces."
+  },
+  "blind": {
+    "heading": "Why the model never sees the held-out results",
+    "text": "If the loop reported held-out scores back to the model, every repair round would quietly tune the strategy to that data, and it would stop being held out. So the model is only ever shown working-set results. The held-out test is run by the manager, after the working-set checks pass, and its result is never fed back in."
+  },
+  "status": {
+    "heading": "Where it stands",
+    "items": [
+      "The machinery works end to end: ideas are queued, written, checked, repaired, scored and reported without me watching.",
+      "Most ideas fail, and that is the system doing its job. A strategy that looks fine on a chart usually turns out to be indistinguishable from luck once costs and shuffled prices are involved.",
+      "The small model is a translator, not a researcher. It is reliable at turning a precise spec into code when the checks catch its mistakes, and poor at coming up with ideas, so ideas are written outside the loop.",
+      "Passing the gate would be a reason to look harder at a strategy, not proof that it makes money. Nothing has been traded."
+    ]
+  }
+}

@@ -61,5 +61,12 @@
     "summary": "Convert Kontakt instruments and their NCW samples to SFZ, right in your browser.",
     "url": "nki2sfz/",
     "group": "Tools"
+  },
+  {
+    "slug": "pythia",
+    "title": "Pythia",
+    "summary": "A loop that proposes forex trading strategies, backtests them, and keeps only what survives a permutation test on data it never saw.",
+    "url": "pythia/",
+    "group": "Research"
   }
 ]

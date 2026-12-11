@@ -25,7 +25,7 @@ export function Layout({ wide = false, maxWidth, links = MAIN_LINKS, navEnd, foo
   return (
     <div className={`mx-auto px-4 ${maxWidth ?? (wide ? 'max-w-[1200px]' : 'max-w-[760px]')}`}>
       <nav className="flex items-center justify-between py-6">
-        <a href="/" className="font-head text-[1.15rem] font-semibold text-ink no-underline">calybri</a>
+        <a href="/" className="font-head text-[1.15rem] font-semibold text-ink no-underline">Joseph Jeon</a>
         <ul className="m-0 flex list-none gap-5 p-0">
           {links.map((l) => (
             <li key={l.href}><a href={l.href} className="text-muted no-underline hover:text-accent">{l.label}</a></li>
@@ -34,7 +34,7 @@ export function Layout({ wide = false, maxWidth, links = MAIN_LINKS, navEnd, foo
         </ul>
       </nav>
       {children}
-      <footer className="py-12 text-[0.9rem] text-muted">{footer ?? '© 2026 calybri'}</footer>
+      <footer className="py-12 text-[0.9rem] text-muted">{footer ?? '© 2026 Joseph Jeon'}</footer>
     </div>
   )
 }

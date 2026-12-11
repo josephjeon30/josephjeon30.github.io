@@ -92,7 +92,7 @@ const Body = memo(function Body() {
 function Nki2sfz() {
   useEffect(() => { init() }, [])
   return (
-    <Layout footer={<>© 2026 calybri · File format details from <a href="https://github.com/git-moss/ConvertWithMoss">ConvertWithMoss</a></>}>
+    <Layout footer={<>© 2026 Joseph Jeon · File format details from <a href="https://github.com/git-moss/ConvertWithMoss">ConvertWithMoss</a></>}>
       <div className="legacy">
         <header className="hero">
           <T doc={DOC} k="title" as="h1" />

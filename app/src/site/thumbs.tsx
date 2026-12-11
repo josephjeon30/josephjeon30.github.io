@@ -202,31 +202,39 @@ function Nki() {
 }
 
 function Pythia() {
+  // Left: the strategy's running return (blue) above the same strategy run on shuffled
+  // histories (gray). Right: where the real score falls among the shuffled scores.
   const rnd = noise(42)
-  let price = 120
-  const candles = Array.from({ length: 26 }, (_, i) => {
-    const open = price
-    price += (rnd() - 0.52) * 46
-    price = Math.max(45, Math.min(172, price))
-    const hi = Math.min(open, price) - rnd() * 14
-    const lo = Math.max(open, price) + rnd() * 14
-    return { x: 26 + i * 10.6, open, close: price, hi, lo }
+  const steps = 60, x0 = 18, x1 = 204, zero = 122
+  const xs = (i: number) => x0 + (i / steps) * (x1 - x0)
+  const shuffled = Array.from({ length: 44 }, () => {
+    let y = zero
+    return Array.from({ length: steps + 1 }, (_, i): [number, number] => {
+      if (i) y += (rnd() - 0.45) * 10
+      return [xs(i), Math.min(192, y)]
+    })
   })
-  const split = 26 + 18 * 10.6 - 3
+  let y = zero
+  const real = Array.from({ length: steps + 1 }, (_, i): [number, number] => {
+    if (i) y += (rnd() - 0.5) * 5 - (i === 10 ? 22 : i === 33 ? 26 : i < 8 ? -0.6 : 1.15)
+    return [xs(i), Math.max(22, y)]
+  })
+  const bars = 17, h0 = 224, bw = 3.1
+  const heights = Array.from({ length: bars }, (_, i) => Math.exp(-(((i - 8.5) / 3.4) ** 2)) * (0.75 + rnd() * 0.45))
   return (
     <>
-      <rect x={split} y={14} width={W - split - 14} height={172} fill={BLUE} opacity={0.08} />
-      <line x1={split} y1={14} x2={split} y2={186} stroke={BLUE} strokeWidth={1.5} strokeDasharray="5 5" />
-      <text x={split + 8} y={30} fontSize={11.5} fill={BLUE}>held out</text>
-      {candles.map((c, i) => {
-        const up = c.close < c.open
-        return (
-          <g key={i} stroke={up ? LEAF : RED} fill={up ? LEAF : RED}>
-            <line x1={c.x + 3} y1={c.hi} x2={c.x + 3} y2={c.lo} strokeWidth={1.2} />
-            <rect x={c.x} y={Math.min(c.open, c.close)} width={6} height={Math.max(2, Math.abs(c.close - c.open))} stroke="none" />
-          </g>
-        )
-      })}
+      {[52, 87, 157].map((gy) => <line key={gy} x1={x0} y1={gy} x2={x1} y2={gy} stroke={RULE} strokeWidth={0.8} opacity={0.6} />)}
+      <line x1={x0} y1={zero} x2={x1} y2={zero} stroke={RULE} strokeWidth={1.2} />
+      {shuffled.map((pts, i) => <path key={i} d={path(pts)} fill="none" stroke={MUTED} strokeWidth={0.7} opacity={0.22} />)}
+      <line x1={x0} y1={16} x2={x0} y2={184} stroke={RULE} strokeWidth={1.5} />
+      <line x1={x0} y1={184} x2={x1} y2={184} stroke={RULE} strokeWidth={1.5} />
+      <path d={path(real)} fill="none" stroke={BLUE} strokeWidth={2.2} strokeLinejoin="round" />
+      {heights.map((h, i) => (
+        <rect key={i} x={h0 + i * (bw + 0.6)} y={184 - Math.max(2, h * 150)} width={bw} height={Math.max(2, h * 150)} fill={MUTED} opacity={0.55} />
+      ))}
+      <line x1={h0 - 4} y1={184} x2={308} y2={184} stroke={RULE} strokeWidth={1.5} />
+      <line x1={303} y1={22} x2={303} y2={184} stroke={BLUE} strokeWidth={2.2} />
+      <circle cx={303} cy={20} r={3} fill={BLUE} />
     </>
   )
 }

@@ -1,6 +1,6 @@
 {
   "hero": {
-    "title": "Hi, I'm Joseph Jeon.",
+    "title": "Hi, I'm Joseph.",
     "blurb": "I'm a physics student at the University of Pennsylvania. I build things from scratch to understand how they work: a speech system in plain NumPy, a graphics engine, and small interactive demos of physics and mathematics. I also make music and write my own audio tools."
   },
   "featured": {

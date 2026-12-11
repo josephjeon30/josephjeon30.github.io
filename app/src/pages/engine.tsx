@@ -4,6 +4,7 @@
 import { memo, useEffect } from 'react'
 
 import { init } from '@/lib/pages/engine.js'
+import { BridgeButton } from '@/site/bridge'
 import { T } from '@/site/content'
 import { Layout, mount } from '@/site/Layout'
 
@@ -28,15 +29,15 @@ const Body = memo(function Body() {
           <span id="fps" />
         </div>
         <div className="engine-controls">
-          <button className="py-run toggle" id="edge-toggle" type="button" aria-pressed="false">Edges only</button>
+          <BridgeButton id="edge-toggle" pressed={false}>Edges only</BridgeButton>
           {" "}
-          <button className="py-run toggle" id="tone-toggle" type="button" aria-pressed="false" title="Applies in Edges only mode">One-tone shade</button>
+          <BridgeButton id="tone-toggle" pressed={false} title="Applies in Edges only mode">One-tone shade</BridgeButton>
           {" "}
-          <button className="py-run toggle" id="scribble-toggle" type="button" aria-pressed="false" title="Applies in Edges only mode, with One-tone shade on">Scribble</button>
+          <BridgeButton id="scribble-toggle" pressed={false} title="Applies in Edges only mode, with One-tone shade on">Scribble</BridgeButton>
           {" "}
-          <button className="py-run toggle" id="hires-toggle" type="button" aria-pressed="false" title="Double resolution, marching extra rays only near edges">Hi-res (adaptive)</button>
+          <BridgeButton id="hires-toggle" pressed={false} title="Double resolution, marching extra rays only near edges">Hi-res (adaptive)</BridgeButton>
           {" "}
-          <button className="py-run toggle" id="refined-toggle" type="button" aria-pressed="false" title="Tint the pixels that got their own ray in Hi-res mode">Show refined pixels</button>
+          <BridgeButton id="refined-toggle" pressed={false} title="Tint the pixels that got their own ray in Hi-res mode">Show refined pixels</BridgeButton>
         </div>
         <pre id="error" />
         <p className="muted small">

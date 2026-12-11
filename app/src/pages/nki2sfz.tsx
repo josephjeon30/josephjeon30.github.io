@@ -4,6 +4,7 @@
 import { memo, useEffect } from 'react'
 
 import { init } from '@/lib/pages/nki2sfz.js'
+import { BridgeButton, BridgeFileButton, BridgeSwitch } from '@/site/bridge'
 import { T } from '@/site/content'
 import { Layout, mount } from '@/site/Layout'
 
@@ -28,10 +29,7 @@ const Body = memo(function Body() {
             {" folders."}
           </p>
           <div className="row">
-            <span className="run-btn file-btn">
-              {"Choose folder… "}
-              <input type="file" id="folder" {...{ webkitdirectory: '', directory: '' }} multiple aria-label="Library folder" />
-            </span>
+            <BridgeFileButton input={<input type="file" id="folder" {...{ webkitdirectory: '', directory: '' }} multiple aria-label="Library folder" />}>Choose folder…</BridgeFileButton>
             {" "}
             <span id="picked" className="muted small" />
           </div>
@@ -55,12 +53,12 @@ const Body = memo(function Body() {
           </label>
           <p className="muted small" id="dest-hint" style={{ margin: "6px 0 4px" }} />
           <label className="inst" id="zip-choice" hidden>
-            <input type="checkbox" id="as-zip" />
+            <BridgeSwitch id="as-zip" />
             {" Download as a .zip instead"}
           </label>
           <div style={{ height: "10px" }} />
           <div className="row">
-            <button type="button" className="run-btn" id="convert">Convert</button>
+            <BridgeButton id="convert" primary size="md">Convert</BridgeButton>
           </div>
           <progress id="progress" max="1" value="0" hidden style={{ marginTop: "14px" }} />
         </div>

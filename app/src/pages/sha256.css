@@ -3,7 +3,7 @@
 /* The shared rules come first, in the same layer, so a page rule of equal weight wins. */
 @import "../legacy.css";
 
-@layer components {
+@layer legacy {
     :root {
       --c1: var(--accent); --c1bg: var(--accent-bg);
       --c2: var(--blue);   --c2bg: var(--blue-bg);

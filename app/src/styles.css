@@ -1,3 +1,8 @@
+/* The order styles win in, weakest first. "legacy" holds the old stylesheet used by the
+   pages moved from plain HTML: above Tailwind's reset, below its utilities. It is named
+   here because the glass components add a "components" layer of their own ahead of
+   every stylesheet, which would otherwise put that layer below the reset. */
+@layer theme, base, legacy, components, utilities;
 @import "tailwindcss";
 
 /* The site is always dark, whatever the system setting: <html class="dark"> switches on

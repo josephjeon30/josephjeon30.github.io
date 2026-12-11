@@ -4,6 +4,7 @@
 import { memo, useEffect } from 'react'
 
 import { init } from '@/lib/pages/sha256.js'
+import { BridgeButton, BridgeRange, BridgeSwitch } from '@/site/bridge'
 import { T } from '@/site/content'
 import { Layout, mount } from '@/site/Layout'
 
@@ -81,7 +82,7 @@ const Body = memo(function Body() {
           <p className="closeup" id="closeup" />
           <p className="cap" id="padInfo" />
           <div className="controls" style={{ margin: "10px 0 0" }}>
-            <button className="py-run" id="padReplay" type="button">Replay</button>
+            <BridgeButton id="padReplay">Replay</BridgeButton>
           </div>
         </div>
       </section>
@@ -102,15 +103,15 @@ const Body = memo(function Body() {
         <p>σ0 and σ1 each take a word, rotate or shift it three different ways, and XOR the results, so every input bit lands in three places.</p>
         <div className="card-box" id="schedCard">
           <div className="controls">
-            <button className="py-run" id="sPlay" type="button">Play</button>
+            <BridgeButton id="sPlay">Play</BridgeButton>
             {" "}
-            <button className="py-run" id="sStep" type="button">Step</button>
+            <BridgeButton id="sStep">Step</BridgeButton>
             {" "}
-            <button className="py-run" id="sReset" type="button">Reset</button>
+            <BridgeButton id="sReset">Reset</BridgeButton>
             {" "}
             <label>
               {"Speed "}
-              <input type="range" id="sSpeed" min="1" max="5" step="1" defaultValue="3" />
+              <BridgeRange id="sSpeed" min={1} max={5} value={3} className="w-[130px]" />
             </label>
           </div>
           <div className="scroll">
@@ -136,15 +137,15 @@ const Body = memo(function Body() {
         </p>
         <div className="card-box" id="roundCard">
           <div className="controls">
-            <button className="py-run" id="rPlay" type="button">Play</button>
+            <BridgeButton id="rPlay">Play</BridgeButton>
             {" "}
-            <button className="py-run" id="rStep" type="button">Step</button>
+            <BridgeButton id="rStep">Step</BridgeButton>
             {" "}
-            <button className="py-run" id="rReset" type="button">Reset</button>
+            <BridgeButton id="rReset">Reset</BridgeButton>
             {" "}
             <label>
               {"Round "}
-              <input type="range" id="rScrub" min="0" max="64" step="1" defaultValue="0" />
+              <BridgeRange id="rScrub" min={0} max={64} value={0} className="w-[130px]" />
               {" "}
               <span className="num" id="rOut">0</span>
               {"/64"}
@@ -152,7 +153,7 @@ const Body = memo(function Body() {
             {" "}
             <label>
               {"Speed "}
-              <input type="range" id="rSpeed" min="1" max="5" step="1" defaultValue="2" />
+              <BridgeRange id="rSpeed" min={1} max={5} value={2} className="w-[130px]" />
             </label>
           </div>
           <div className="scroll">
@@ -210,7 +211,7 @@ const Body = memo(function Body() {
           <p className="hashline" id="ffHash" />
           <p className="okmsg" id="ffOk" />
           <div className="controls" style={{ margin: "6px 0 0" }}>
-            <button className="py-run" id="ffReplay" type="button">Replay</button>
+            <BridgeButton id="ffReplay">Replay</BridgeButton>
           </div>
         </div>
       </section>
@@ -221,7 +222,7 @@ const Body = memo(function Body() {
         <div className="card-box" id="avaCard">
           <div className="mbits" id="mbits" />
           <div className="controls" style={{ margin: "12px 0 0" }}>
-            <button className="py-run" id="avaRand" type="button">Flip a random bit</button>
+            <BridgeButton id="avaRand">Flip a random bit</BridgeButton>
           </div>
           <div className="pair" id="avaPair" />
           <div className="dgrid" id="dgrid" />
@@ -255,18 +256,18 @@ const Body = memo(function Body() {
           <div className="controls">
             <label>
               {"Difficulty "}
-              <input type="range" id="mBits" min="4" max="24" step="1" defaultValue="20" />
+              <BridgeRange id="mBits" min={4} max={24} value={20} className="w-[130px]" />
               {" "}
               <span className="num" id="mBitsOut">20</span>
               {" zero bits"}
             </label>
             {" "}
             <label>
-              <input type="checkbox" id="mSlow" />
+              <BridgeSwitch id="mSlow" />
               {" Slow motion"}
             </label>
             {" "}
-            <button className="py-run" id="mGo" type="button">Mine</button>
+            <BridgeButton id="mGo">Mine</BridgeButton>
           </div>
           <div className="hdr" id="mHdr" />
           <div className="target">
@@ -305,7 +306,7 @@ const Body = memo(function Body() {
         <div className="card-box" id="chainCard">
           <div className="chain" id="chain" />
           <div className="controls" style={{ margin: "12px 0 0" }}>
-            <button className="py-run" id="chFix" type="button">Re-mine broken blocks</button>
+            <BridgeButton id="chFix">Re-mine broken blocks</BridgeButton>
             {" "}
             <span className="muted small">Each block needs 18 zero bits, about 262,000 attempts.</span>
           </div>

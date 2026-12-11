@@ -4,6 +4,7 @@
 import { memo, useEffect } from 'react'
 
 import { init } from '@/lib/pages/thickLens.js'
+import { BridgeRange, BridgeTabs } from '@/site/bridge'
 import { T } from '@/site/content'
 import { Layout, mount } from '@/site/Layout'
 
@@ -65,11 +66,7 @@ const Body = memo(function Body() {
             </label>
             <fieldset>
               <legend>Specify the lens by</legend>
-              <div className="seg" role="group" aria-label="Input mode">
-                <button type="button" id="mode-radii" aria-pressed="true">Surface radii</button>
-                {" "}
-                <button type="button" id="mode-powers" aria-pressed="false">Surface powers</button>
-              </div>
+              <BridgeTabs label="Input mode" options={[{ id: 'mode-radii', label: 'Surface radii' }, { id: 'mode-powers', label: 'Surface powers' }]} />
             </fieldset>
             <fieldset>
               <legend>Media</legend>
@@ -153,7 +150,7 @@ const Body = memo(function Body() {
                 <input type="number" id="d" step="0.1" min="0" />
               </label>
               {" "}
-              <input type="range" id="d-range" min="0" max="12" step="0.1" aria-label="Center thickness slider" />
+              <BridgeRange id="d-range" min={0} max={12} step={0.1} label="Center thickness slider" className="block w-full" />
             </fieldset>
             <fieldset>
               <legend>Object</legend>
@@ -175,7 +172,7 @@ const Body = memo(function Body() {
                   <input type="number" id="h" step="0.1" />
                 </label>
               </div>
-              <input type="range" id="l-range" min="-120" max="-0.5" step="0.5" aria-label="Object distance slider" />
+              <BridgeRange id="l-range" min={-120} max={-0.5} step={0.5} label="Object distance slider" className="block w-full" />
             </fieldset>
           </form>
         </section>

@@ -3,7 +3,7 @@
 /* The shared rules come first, in the same layer, so a page rule of equal weight wins. */
 @import "../legacy.css";
 
-@layer components {
+@layer legacy {
     :root {
       --ink: var(--fg); --panel: var(--card); --line: var(--border);
       --optic: var(--blue);                   /* lens edge, principal planes, image */

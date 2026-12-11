@@ -3,7 +3,7 @@
 /* The shared rules come first, in the same layer, so a page rule of equal weight wins. */
 @import "../legacy.css";
 
-@layer components {
+@layer legacy {
     :root {
       --bars: var(--accent);     /* histogram bars */
       --curve: var(--blue);          /* normal curve predicted by the CLT */

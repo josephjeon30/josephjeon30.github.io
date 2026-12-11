@@ -4,6 +4,7 @@
 import { memo, useEffect } from 'react'
 
 import { init } from '@/lib/pages/clt.js'
+import { BridgeButton, BridgeRange } from '@/site/bridge'
 import { T } from '@/site/content'
 import { Layout, mount } from '@/site/Layout'
 
@@ -28,7 +29,7 @@ const Body = memo(function Body() {
           </select>
         </label>
         {" "}
-        <button className="py-run" id="new-pop" type="button">New population</button>
+        <BridgeButton id="new-pop">New population</BridgeButton>
       </div>
       <section className="chart-card" id="pop-card">
         <h2>Population: 1,000 numbers between 1 and 200</h2>
@@ -45,20 +46,20 @@ const Body = memo(function Body() {
       <div className="controls">
         <label>
           {"Sample size n "}
-          <input type="range" id="n" min="1" max="100" defaultValue="5" aria-describedby="n-value" />
+          <BridgeRange id="n" min={1} max={100} value={5} className="w-[180px]" />
           {" "}
           <span className="n-value" id="n-value">5</span>
         </label>
         <div className="btn-row">
-          <button className="py-run" id="draw1" type="button">Draw 1 sample</button>
+          <BridgeButton id="draw1">Draw 1 sample</BridgeButton>
           {" "}
-          <button className="py-run" id="draw100" type="button">+100 samples</button>
+          <BridgeButton id="draw100">+100 samples</BridgeButton>
           {" "}
-          <button className="py-run" id="draw1000" type="button">+1,000 samples</button>
+          <BridgeButton id="draw1000">+1,000 samples</BridgeButton>
           {" "}
-          <button className="run-btn" id="run" type="button" aria-pressed="false">Run</button>
+          <BridgeButton id="run" primary size="md" pressed={false}>Run</BridgeButton>
           {" "}
-          <button className="py-run" id="reset" type="button">Reset</button>
+          <BridgeButton id="reset">Reset</BridgeButton>
         </div>
       </div>
       <section className="chart-card" id="mean-card">

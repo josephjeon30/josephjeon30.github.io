@@ -4,6 +4,7 @@
 import { memo, useEffect } from 'react'
 
 import { init } from '@/lib/pages/modular.js'
+import { BridgeButton, BridgeRange } from '@/site/bridge'
 import { T } from '@/site/content'
 import { Layout, mount } from '@/site/Layout'
 
@@ -40,14 +41,14 @@ const Body = memo(function Body() {
           <div className="controls">
             <label>
               {"Modulus n "}
-              <input type="range" id="u1n" min="2" max="16" step="1" defaultValue="12" />
+              <BridgeRange id="u1n" min={2} max={16} value={12} />
               {" "}
               <span className="num" id="u1nOut">12</span>
             </label>
             {" "}
             <label>
               {"Number a "}
-              <input type="range" id="u1a" min="-40" max="60" step="1" defaultValue="38" />
+              <BridgeRange id="u1a" min={-40} max={60} value={38} />
               {" "}
               <span className="num" id="u1aOut">38</span>
             </label>
@@ -83,11 +84,11 @@ const Body = memo(function Body() {
               <input type="text" id="u2b" defaultValue="462" />
             </label>
             {" "}
-            <button className="py-run" id="u2run" type="button">Run</button>
+            <BridgeButton id="u2run">Run</BridgeButton>
             {" "}
-            <button className="py-run" id="u2step" type="button">Next step</button>
+            <BridgeButton id="u2step">Next step</BridgeButton>
             {" "}
-            <button className="py-run" id="u2all" type="button">Show all</button>
+            <BridgeButton id="u2all">Show all</BridgeButton>
             {" "}
             <span className="err" id="u2err" />
           </div>
@@ -119,7 +120,7 @@ const Body = memo(function Body() {
               <input type="text" id="u3n" defaultValue="3120" />
             </label>
             {" "}
-            <button className="py-run" id="u3go" type="button">Compute</button>
+            <BridgeButton id="u3go">Compute</BridgeButton>
             {" "}
             <span className="err" id="u3err" />
           </div>
@@ -133,7 +134,7 @@ const Body = memo(function Body() {
           <div className="controls">
             <label>
               {"Multiplication table mod "}
-              <input type="range" id="u3g" min="2" max="16" step="1" defaultValue="10" />
+              <BridgeRange id="u3g" min={2} max={16} value={10} />
               {" "}
               <span className="num" id="u3gOut">10</span>
             </label>

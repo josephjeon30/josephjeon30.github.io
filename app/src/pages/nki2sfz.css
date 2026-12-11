@@ -3,7 +3,7 @@
 /* The shared rules come first, in the same layer, so a page rule of equal weight wins. */
 @import "../legacy.css";
 
-@layer components {
+@layer legacy {
     .tool { display: flex; flex-direction: column; gap: 0; }
     .step { padding: 20px 0; border-top: 1px solid var(--border); }
     .step h2 { font-size: 1.05rem; margin: 0 0 10px; }

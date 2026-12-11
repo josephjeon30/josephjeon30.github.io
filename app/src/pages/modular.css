@@ -3,7 +3,7 @@
 /* The shared rules come first, in the same layer, so a page rule of equal weight wins. */
 @import "../legacy.css";
 
-@layer components {
+@layer legacy {
     :root { --hi: var(--accent); --hi2: var(--blue); }
     .unit { padding: 8px 0 24px; border-bottom: 1px solid var(--border); }
     .unit:last-of-type { border-bottom: 0; }

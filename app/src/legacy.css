@@ -2,12 +2,12 @@
    old class names (.run-btn, .post-header, .py-cell, ...), so the old stylesheet lives
    on here, reading its colors from the theme in styles.css.
 
-   Everything sits in the "components" layer so Tailwind utilities still win. The code
+   Everything sits in the "legacy" layer (ordered in styles.css) so Tailwind utilities still win. The code
    editor's own stylesheet goes into the same layer, ahead of the rules below, so the
    two interact exactly as they did when both were plain stylesheets. */
-@import "codemirror/lib/codemirror.css" layer(components);
+@import "codemirror/lib/codemirror.css" layer(legacy);
 
-@layer components {
+@layer legacy {
   :root {
     --bg: var(--color-page); --fg: var(--color-ink); --muted: var(--color-muted);
     --accent: var(--color-accent); --on-accent: var(--color-on-accent);

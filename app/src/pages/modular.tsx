@@ -30,10 +30,10 @@ const Body = memo(function Body() {
         <h2>1. Congruence and clock arithmetic</h2>
         <p>
           <b>a ≡ b (mod n)</b>
-          {" means n divides a − b. Every integer has exactly one representative in {0, 1, …, n−1}: write a = qn + r with 0 ≤ r < n. Congruence respects + and ×, so you can reduce mod n at any step of a calculation. Example: 2³ = 8 ≡ 1 (mod 7), so 2¹⁰⁰ = (2³)³³·2 ≡ 2."}
+          {" just means n divides a − b. Every integer has exactly one representative in {0, 1, …, n−1}, which you get by writing a = qn + r with 0 ≤ r < n. Congruence respects + and ×, so you can reduce mod n at any step of a calculation. For example 2³ = 8 ≡ 1 (mod 7), so 2¹⁰⁰ = (2³)³³·2 ≡ 2."}
         </p>
         <p>
-          {"Careful with negatives: −7 mod 5 is 3, since −7 = (−2)·5 + 3. JavaScript's "}
+          {"Watch out with negatives. −7 mod 5 is 3, since −7 = (−2)·5 + 3, but JavaScript's "}
           <code>-7 % 5</code>
           {" gives −2."}
         </p>
@@ -68,10 +68,10 @@ const Body = memo(function Body() {
       <section className="unit" id="unit2">
         <h2>2. GCD and the Euclidean algorithm</h2>
         <p>
-          <b>Key lemma:</b>
-          {" gcd(a, b) = gcd(b, a mod b). If a = qb + r, any common divisor of a and b also divides r = a − qb, and any common divisor of b and r divides a. Repeat until the remainder is 0; the last nonzero remainder is the gcd. The remainders at least halve every two steps, so this is fast even on huge numbers."}
+          <b>The key lemma</b>
+          {" is gcd(a, b) = gcd(b, a mod b). If a = qb + r, any common divisor of a and b also divides r = a − qb, and any common divisor of b and r divides a. Keep going until the remainder is 0, and the last nonzero remainder is the gcd. The remainders at least halve every two steps, so this is fast even on huge numbers."}
         </p>
-        <p>Geometrically: tile an a×b rectangle with the largest squares that fit, then repeat on the leftover strip. The last square's side is the gcd.</p>
+        <p>You can also see it as a picture. Tile an a×b rectangle with the largest squares that fit, then do the same on the leftover strip. The last square's side is the gcd.</p>
         <div className="card-box">
           <div className="controls">
             <label>
@@ -102,12 +102,12 @@ const Body = memo(function Body() {
       <section className="unit" id="unit3">
         <h2>3. Bézout and modular inverses</h2>
         <p>
-          <b>Bézout's identity:</b>
-          {" there are integers s, t with a·s + n·t = gcd(a, n). If gcd(a, n) = 1, reducing mod n kills the n·t term, so a·s ≡ 1 and s is the inverse a⁻¹. If gcd(a, n) = d > 1, then d divides every a·x − (multiple of n), so a·x ≡ 1 is impossible. Hence "}
+          <b>Bézout's identity</b>
+          {" says there are integers s, t with a·s + n·t = gcd(a, n). If gcd(a, n) = 1, reducing mod n kills the n·t term, so a·s ≡ 1 and s is the inverse a⁻¹. If gcd(a, n) = d > 1, then d divides every a·x − (multiple of n), so a·x ≡ 1 is impossible. So "}
           <b>a⁻¹ mod n exists exactly when gcd(a, n) = 1</b>
           {"."}
         </p>
-        <p>Extended Euclid tracks the coefficients as it goes: every row keeps r = a·s + n·t, and each new row is the row two above minus q times the row above. In RSA, the private key is d = e⁻¹ mod φ(n), computed exactly this way.</p>
+        <p>Extended Euclid keeps track of the coefficients as it goes. Every row keeps r = a·s + n·t, and each new row is the row two above minus q times the row above. In RSA the private key is d = e⁻¹ mod φ(n), and this is how it gets computed.</p>
         <div className="card-box">
           <div className="controls">
             <label>

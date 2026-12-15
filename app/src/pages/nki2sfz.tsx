@@ -73,15 +73,15 @@ const Body = memo(function Body() {
             <code>.ncw</code>
             {", "}
             <code>.wav</code>
-            {", …). Samples are decoded to WAV."}
+            {", …). Samples get decoded to WAV."}
           </li>
           <li>Encrypted Kontakt Player libraries, single-file “monolith” instruments, and pre-Kontakt 5 files aren't supported.</li>
           <li>Mappings, velocity layers, tuning, volume, loops, crossfades, envelopes and release groups carry over. KSP script behavior can't, since SFZ has no scripting.</li>
           <li>Only convert libraries whose license lets you.</li>
           <li>
-            {"Prefer the command line? Download "}
+            {"There's also a command-line version, "}
             <a href="nki2sfz.py" download>nki2sfz.py</a>
-            {" (Python 3 + numpy; can also write FLAC)."}
+            {" (Python 3 + numpy, and it can also write FLAC)."}
           </li>
         </ul>
       </section>

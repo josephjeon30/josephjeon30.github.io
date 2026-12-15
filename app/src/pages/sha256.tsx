@@ -47,11 +47,11 @@ const Body = memo(function Body() {
       <section className="unit" id="u1">
         <h2>1. Bytes and padding</h2>
         <p>
-          {"SHA-256 works on 512-bit blocks, so the message is padded to fit: a single "}
+          {"SHA-256 works on 512-bit blocks, so the message gets padded to fit. First comes a single "}
           <b>1</b>
           {" bit, then "}
           <b>0</b>
-          {" bits, then the message length as a 64-bit number in the last 8 bytes. The 1 bit lands at the top of a fresh byte, which is why it shows up as "}
+          {" bits, and the last 8 bytes hold the message length as a 64-bit number. The 1 bit lands at the top of a fresh byte, which is why it shows up as "}
           <code>80</code>
           {" (binary 1000 0000)."}
         </p>
@@ -89,7 +89,7 @@ const Body = memo(function Body() {
       {/* 2 */}
       <section className="unit" id="u2">
         <h2>2. The message schedule</h2>
-        <p>The block's sixteen 32-bit words become W[0] to W[15]. Each later word mixes four earlier ones, with sums wrapping at 2³²:</p>
+        <p>The block's sixteen 32-bit words become W[0] to W[15]. Every word after that mixes four earlier ones, and the sums wrap at 2³².</p>
         <p className="mono small">
           {"W[t] = "}
           <span className="k4">σ1(W[t−2])</span>
@@ -129,7 +129,7 @@ const Body = memo(function Body() {
           <b>a</b>
           {" to "}
           <b>h</b>
-          {". It starts from fixed constants: the fractional parts of √2, √3, √5, √7, … Each round computes two values from the current words, shifts every word one place to the right, and puts new values in at "}
+          {". It starts from fixed constants, which are the fractional parts of √2, √3, √5, √7, … Each round computes two values from the current words, shifts every word one place to the right, and puts new values in at "}
           <b>a</b>
           {" and "}
           <b>e</b>
@@ -181,11 +181,11 @@ const Body = memo(function Body() {
             <summary>Bit view of Ch and Maj</summary>
             <div className="bitpanels" id="rBits" />
             <p className="cap">
-              {"Ch: each bit of e chooses the matching bit of "}
+              {"In Ch, each bit of e picks the matching bit of "}
               <span className="k2">f</span>
               {" (where e is 1) or "}
               <span className="k4">g</span>
-              {" (where e is 0). Maj: each output bit is whichever value at least two of a, b, c share."}
+              {" (where e is 0). In Maj, each output bit is whichever value at least two of a, b, c share."}
             </p>
           </details>
           <div className="histlabels">
@@ -205,7 +205,7 @@ const Body = memo(function Body() {
       {/* 4 */}
       <section className="unit" id="u4">
         <h2>4. Feed-forward and the hash</h2>
-        <p>After round 64, the working words are added back onto the state the block started with. Without this step every round could be run backwards. With it, undoing a block means already knowing the value you are looking for. The eight sums become the starting state for the next block, and after the last block they are the hash.</p>
+        <p>After round 64, the working words are added back onto the state the block started with. Without this step you could run every round backwards. With it, undoing a block means you'd already have to know the value you're looking for. The eight sums become the starting state for the next block, and after the last block they are the hash.</p>
         <div className="card-box" id="ffCard">
           <div className="ff" id="ff" />
           <p className="hashline" id="ffHash" />
@@ -218,7 +218,7 @@ const Body = memo(function Body() {
       {/* 5 */}
       <section className="unit" id="u5">
         <h2>5. Avalanche</h2>
-        <p>Flip one bit of the message and about half of the output bits change, with no pattern to which ones. This is why the only way to get a hash with a particular property is to keep trying inputs. Click any bit to flip it.</p>
+        <p>Flip one bit of the message and about half of the output bits change, with no pattern to which ones. So the only way to get a hash with a particular property is to keep trying inputs. Click any bit to flip it.</p>
         <div className="card-box" id="avaCard">
           <div className="mbits" id="mbits" />
           <div className="controls" style={{ margin: "12px 0 0" }}>
@@ -235,9 +235,9 @@ const Body = memo(function Body() {
       <section className="unit" id="u6">
         <h2>6. Mining</h2>
         <p>
-          {"A Bitcoin block header is 80 bytes: a version, the previous block's hash, a fingerprint of the transactions, a timestamp, the difficulty and a free number called the "}
+          {"A Bitcoin block header is 80 bytes. It holds a version, the previous block's hash, a fingerprint of the transactions, a timestamp, the difficulty and a free number called the "}
           <b>nonce</b>
-          {". The header is hashed twice, and the block only counts if the result is below a target. Nobody can steer the hash, so a miner changes the nonce and tries again."}
+          {". The header gets hashed twice, and the block only counts if the result is below a target. Nobody can steer the hash, so a miner just changes the nonce and tries again."}
         </p>
         <p>
           {"Here the target is \"the first "}
@@ -296,13 +296,13 @@ const Body = memo(function Body() {
             </span>
           </div>
           <div className="log" id="mLog" />
-          <p className="cap">Simplified from the real thing: Bitcoin stores the header fields little-endian, builds the Merkle root from a tree of transactions, and currently needs about 80 leading zero bits, which takes the whole network around ten minutes.</p>
+          <p className="cap">This is simplified from the real thing. Bitcoin stores the header fields little-endian, builds the Merkle root from a tree of transactions, and currently needs about 80 leading zero bits, which takes the whole network around ten minutes.</p>
         </div>
       </section>
       {/* 7 */}
       <section className="unit" id="u7">
         <h2>7. The chain</h2>
-        <p>Every header contains the previous block's hash. Edit the data in an early block: its hash changes, it no longer meets the target, and every block after it points at a hash that no longer exists. Repairing the history means redoing the work for that block and for all the blocks after it, while everyone else keeps extending the original chain.</p>
+        <p>Every header contains the previous block's hash. Try editing the data in an early block. Its hash changes, it no longer meets the target, and every block after it now points at a hash that doesn't exist anymore. To repair the history you'd have to redo the work for that block and for all the blocks after it, while everyone else keeps extending the original chain.</p>
         <div className="card-box" id="chainCard">
           <div className="chain" id="chain" />
           <div className="controls" style={{ margin: "12px 0 0" }}>

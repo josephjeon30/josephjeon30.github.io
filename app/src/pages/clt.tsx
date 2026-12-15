@@ -90,11 +90,11 @@ const Body = memo(function Body() {
       </section>
       <section className="explain">
         <h2>What you're seeing</h2>
-        <p>The top chart is the population. With the default setting it's flat: every number from 1 to 200 is about as likely as any other, so it looks nothing like a bell curve.</p>
+        <p>The top chart is the population. With the default setting it's flat. Every number from 1 to 200 is about as likely as any other, so it looks nothing like a bell curve.</p>
         <p>
           {"Each sample takes "}
           <i>n</i>
-          {" numbers at random from that population and averages them. The bottom chart collects those averages. As samples accumulate, they form a bell shape centered on the population mean μ. The curve narrows as "}
+          {" numbers at random from that population and averages them. The bottom chart collects those averages. As the samples pile up they make a bell shape centered on the population mean μ. The bell gets narrower as "}
           <i>n</i>
           {" grows, and its width follows σ/√"}
           <i>n</i>
@@ -105,9 +105,9 @@ const Body = memo(function Body() {
           <b>Two humps</b>
           {" or "}
           <b>Skewed</b>
-          {": the population changes completely, but with "}
+          {". The population changes completely, but with "}
           <i>n</i>
-          {" around 30 the averages still form a bell. That's the central limit theorem. Set "}
+          {" around 30 the averages still make a bell. That's the central limit theorem. Set "}
           <i>n</i>
           {" = 1 and the \"averages\" are single values, so the bottom chart just copies the population."}
         </p>

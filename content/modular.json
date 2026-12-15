@@ -1,4 +1,4 @@
 {
   "title": "Modular arithmetic",
-  "intro": "Interactive notes on the way to RSA: clock arithmetic, Euclid's algorithm, and modular inverses."
+  "intro": "Interactive notes on clock arithmetic, Euclid's algorithm and modular inverses. I'm working my way to RSA."
 }

@@ -198,7 +198,7 @@ const Body = memo(function Body() {
         </section>
         <section style={{ display: "grid", gap: "16px" }} aria-label="Equations">
           <div className="section-head">
-            <h2>Pertinent equations</h2>
+            <h2>The equations</h2>
             <span className="hint">Distances in meters inside each equation; vergence and power in diopters</span>
           </div>
           <div className="eq-grid">
@@ -271,7 +271,7 @@ const Body = memo(function Body() {
                 {"l"}
                 <sub>1</sub>
               </div>
-              <p>Light travels left to right. A real object has a negative distance and negative vergence; a real image has a positive distance.</p>
+              <p>Light goes left to right, so a real object has a negative distance and negative vergence, and a real image has a positive distance.</p>
             </div>
             <div className="card eq-card">
               <h3>Reduced thickness and equivalent power</h3>
@@ -291,7 +291,7 @@ const Body = memo(function Body() {
               <p>
                 {"F"}
                 <sub>e</sub>
-                {" is one imaginary power that does all the refracting at two planes, H"}
+                {" is a single imaginary power that does all the refracting at two planes, H"}
                 <sub>1</sub>
                 {" and H"}
                 <sub>2</sub>
@@ -299,11 +299,11 @@ const Body = memo(function Body() {
                 <sub>1</sub>
                 {" + F"}
                 <sub>2</sub>
-                {" is the thin-lens shortcut, and it fails when d̂F"}
+                {" is the thin-lens shortcut, which stops working once d̂F"}
                 <sub>1</sub>
                 {"F"}
                 <sub>2</sub>
-                {" is not small."}
+                {" isn't small."}
               </p>
             </div>
             <div className="card eq-card">
@@ -336,7 +336,7 @@ const Body = memo(function Body() {
                 <sub>2</sub>
                 {")"}
               </div>
-              <p>The vergence leaving the back surface when plane waves enter the front. This is the power written on a spectacle prescription.</p>
+              <p>The vergence leaving the back surface when plane waves come in the front. It's the power written on a spectacle prescription.</p>
             </div>
             <div className="card eq-card">
               <h3>Front vertex (neutralizing) power</h3>
@@ -369,7 +369,7 @@ const Body = memo(function Body() {
                 {")"}
               </div>
               <p>
-                {"The vergence that must arrive at the front surface for plane waves to leave the back: the same formula with F"}
+                {"The vergence that has to arrive at the front surface for plane waves to leave the back. It's the same formula with F"}
                 <sub>1</sub>
                 {" and F"}
                 <sub>2</sub>
@@ -415,7 +415,7 @@ const Body = memo(function Body() {
                 {" − f"}
                 <sub>2</sub>
               </div>
-              <p>Vertex focal lengths are measured from the lens surfaces; equivalent focal lengths are measured from the principal planes. Their difference places each plane.</p>
+              <p>Vertex focal lengths are measured from the lens surfaces and equivalent focal lengths from the principal planes, so the difference between them tells you where each plane sits.</p>
             </div>
             <div className="card eq-card">
               <h3>Imaging with the equivalent system</h3>
@@ -452,7 +452,7 @@ const Body = memo(function Body() {
                 <sub>1</sub>
                 {" and the image from H"}
                 <sub>2</sub>
-                {", then use the ordinary vergence equation with F"}
+                {", and then it's the ordinary vergence equation with F"}
                 <sub>e</sub>
                 {"."}
               </p>
@@ -508,7 +508,7 @@ const Body = memo(function Body() {
                 <sub>2</sub>
                 {")"}
               </div>
-              <p>How vergence changes as light travels a distance d (in meters, reduced by the index inside a medium). The back and front vertex power formulas are this step applied inside the lens.</p>
+              <p>How vergence changes as light travels a distance d (in meters, reduced by the index inside a medium). The back and front vertex power formulas are just this step done inside the lens.</p>
             </div>
           </div>
           <div className="card eq-card">
@@ -544,11 +544,11 @@ const Body = memo(function Body() {
               </li>
               <li>
                 <b>The cardinal points</b>
-                {" (focal, principal, nodal and symmetry points) are fixed properties of the lens. They do not move with the object."}
+                {" (focal, principal, nodal and symmetry points) belong to the lens. They don't move when the object does."}
               </li>
               <li>
                 <b>The principal planes can sit outside the lens</b>
-                {" and can cross, as in strongly bent menisci and the two-surface example below."}
+                {" and can even cross, like in strongly bent menisci and the two-surface example below."}
               </li>
               <li>
                 <b>Sign check from the lecture:</b>

@@ -1,9 +1,9 @@
 {
   "title": "Finding one molecule",
-  "intro": "A microscope cannot show detail much finer than half the wavelength of light, about 250 nanometres. A single fluorescent molecule is a hundred times smaller than that, yet its position can be measured to within a few nanometres. This page simulates how, one photon at a time.",
+  "intro": "A microscope can't show detail much finer than half the wavelength of light, about 250 nanometres. A single fluorescent molecule is a hundred times smaller than that, and its position can still be measured to within a few nanometres. This page simulates how that's done, one photon at a time.",
   "one": {
     "heading": "One molecule, one exposure",
-    "text": "The camera below has pixels 100 nm wide. The molecule sits at the green cross, but its light arrives as a blurred spot, and each pixel only counts the photons that happen to land in it. The red cross is a fit: the position, brightness and background that make these exact counts most likely. The blue cross is the simpler brightness-weighted centre.",
+    "text": "The camera below has pixels 100 nm wide. The molecule sits at the green cross, but its light arrives as a blurred spot, and each pixel only counts the photons that happen to land in it. The red cross is a fit, meaning the position, brightness and background that make these exact counts most likely. The blue cross is the simpler brightness-weighted centre.",
     "photons": "Photons collected",
     "background": "Background per pixel",
     "blur": "Blur width (nm)",
@@ -12,23 +12,23 @@
     "fit": "fit",
     "centroid": "weighted centre",
     "missed": "The fit missed by",
-    "note": "Collect more photons and the fit tightens. Raise the background, or widen the blur, and it loosens."
+    "note": "The fit gets tighter as you collect more photons, and looser if you raise the background or widen the blur."
   },
   "many": {
     "heading": "The same exposure, 500 times",
-    "text": "One exposure says little about how good the method is, so here it is repeated 500 times with fresh noise. Each dot is how far one estimate landed from the truth. The ring is the Cramér–Rao bound: the best precision that any unbiased method can reach with this many photons, worked out from how sharply each pixel's count responds to a small shift of the molecule.",
+    "text": "One exposure doesn't say much about how good the method is, so here I repeat it 500 times with fresh noise. Each dot is how far one estimate landed from the truth. The ring is the Cramér–Rao bound, which is the best precision that any unbiased method can reach with this many photons. It's worked out from how sharply each pixel's count responds to a small shift of the molecule.",
     "fit": "Fit, measured",
     "centroid": "Weighted centre, measured",
     "bound": "Best possible",
     "blur": "Width of the blur",
     "gain": "The fit locates the molecule {x} times more finely than the blur is wide.",
-    "curve": "Precision against photons. The line is the bound for the current background and blur; the dots are measured from 200 simulated exposures each. On these axes a slope of one half means precision improves with the square root of the photon count.",
+    "curve": "Precision against photons. The line is the bound for the current background and blur, and each dot is measured from 200 simulated exposures. On these axes the line falls with a slope of minus one half, which means precision improves with the square root of the photon count.",
     "axisX": "photons collected",
     "axisY": "precision (nm)"
   },
   "build": {
     "heading": "Building a picture from blinks",
-    "text": "Two lines of molecules lie closer together than the blur is wide, next to a small ring. With every molecule lit at once, the camera sees the left panel and the two lines merge. Now let the molecules blink, a few at a time, so that their spots never overlap. Fit each blink, put a dot at the answer, and the right panel fills in. This is the idea behind the super-resolution methods PALM and STORM.",
+    "text": "There are two lines of molecules here, closer together than the blur is wide, next to a small ring. Light every molecule at once and the camera sees the left panel, where the two lines merge. Now let the molecules blink a few at a time, so that their spots never overlap. Fit each blink and put a dot at the answer, and the right panel fills in. That's the idea behind the super-resolution methods PALM and STORM.",
     "gap": "Gap between the lines (nm)",
     "photons": "Photons per blink",
     "run": "Run",
@@ -37,16 +37,16 @@
     "left": "All molecules lit: what the camera sees",
     "right": "One dot per fitted blink",
     "count": "blinks fitted",
-    "caveat": "A simplification: each blink here is simulated alone on its own patch of camera. In a real experiment, getting blinks sparse enough not to overlap is most of the chemistry."
+    "caveat": "I've simplified one thing. Each blink here is simulated alone on its own patch of camera. In a real experiment, getting blinks sparse enough not to overlap is most of the chemistry."
   },
   "how": {
     "heading": "How it works",
     "items": [
-      "The blurred spot is modelled as a two-dimensional Gaussian. The photons a pixel expects are the part of that Gaussian inside the pixel, plus a flat background.",
-      "The photons a pixel actually counts follow a Poisson distribution around that expectation. That randomness is the only noise in the simulation, and it is the noise that sets the limit in a good experiment.",
+      "I model the blurred spot as a two-dimensional Gaussian. The photons a pixel expects are the part of that Gaussian inside the pixel, plus a flat background.",
+      "The photons a pixel actually counts follow a Poisson distribution around that expectation. That randomness is the only noise in the simulation. It's also the noise that sets the limit in a good experiment.",
       "The fit adjusts four numbers (x, y, brightness, background) by Newton's method until the observed counts are as likely as possible.",
       "The bound comes from the Fisher information matrix for the same four numbers. When the measured spread of the fit sits on the ring, the fit is using all the information the photons carry."
     ],
-    "source": "Everything runs in your browser from about 200 lines of arithmetic with no libraries. The fitting method follows Smith, Joseph, Rieger and Lidke, Nature Methods 7, 373 (2010)."
+    "source": "It all runs in your browser, in about 200 lines of arithmetic with no libraries. The fitting method follows Smith, Joseph, Rieger and Lidke, Nature Methods 7, 373 (2010)."
   }
 }

@@ -1,4 +1,4 @@
 {
   "title": "Central limit theorem",
-  "intro": "Take many samples from any population, average each one, and the averages pile up into a bell curve."
+  "intro": "Take a lot of samples from any population and average each one. The averages pile up into a bell curve."
 }

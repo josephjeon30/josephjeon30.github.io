@@ -1,5 +1,12 @@
 [
   {
+    "slug": "localization",
+    "title": "Finding one molecule",
+    "summary": "I simulate a single fluorescent molecule on a camera, photon by photon, then locate it far more finely than the microscope's blur.",
+    "url": "localize/",
+    "group": "Math"
+  },
+  {
     "slug": "bot-from-scratch",
     "title": "Bot from scratch",
     "summary": "A map of the talking creature I'm building with no outside models. It shows what it hears, feels, learns and says, and which parts exist so far.",
@@ -32,13 +39,6 @@
     "title": "Thick lens bench",
     "summary": "Trace rays through a two-surface lens and find its equivalent power, vertex powers, principal planes and nodal points.",
     "url": "thick-lens/",
-    "group": "Math"
-  },
-  {
-    "slug": "localization",
-    "title": "Finding one molecule",
-    "summary": "I simulate a single fluorescent molecule on a camera, photon by photon, then locate it far more finely than the microscope's blur.",
-    "url": "localize/",
     "group": "Math"
   },
   {

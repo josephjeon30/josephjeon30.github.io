@@ -239,6 +239,32 @@ function Pythia() {
   )
 }
 
+/** A blurred spot on coarse pixels, and the tight cluster of fitted positions inside it. */
+function Localization() {
+  const rand = noise(11)
+  const cells: ReactNode[] = []
+  const n = 9, size = 16, x0 = 40, y0 = 28, cx = 4.3, cy = 3.8
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const v = Math.exp(-((i - cx) ** 2 + (j - cy) ** 2) / 3.4) * (0.75 + 0.5 * rand()) + 0.05 * rand()
+    cells.push(<rect key={`${i}-${j}`} x={x0 + i * size} y={y0 + j * size} width={size - 1} height={size - 1} fill={BLUE} opacity={Math.min(1, 0.08 + v)} />)
+  }
+  const dots: ReactNode[] = []
+  for (let k = 0; k < 60; k++) {
+    const r = 9 * Math.sqrt(-2 * Math.log(1 - rand() * 0.999)), a = 2 * Math.PI * rand()
+    dots.push(<circle key={k} cx={250 + r * Math.cos(a) * 0.6} cy={100 + r * Math.sin(a) * 0.6} r={1.6} fill={RED} opacity={0.8} />)
+  }
+  return (
+    <>
+      {cells}
+      <line x1={x0 + (cx + 0.5) * size - 7} y1={y0 + (cy + 0.5) * size} x2={x0 + (cx + 0.5) * size + 7} y2={y0 + (cy + 0.5) * size} stroke={RED} strokeWidth={2} />
+      <line x1={x0 + (cx + 0.5) * size} y1={y0 + (cy + 0.5) * size - 7} x2={x0 + (cx + 0.5) * size} y2={y0 + (cy + 0.5) * size + 7} stroke={RED} strokeWidth={2} />
+      <circle cx={250} cy={100} r={58} fill="none" stroke={RULE} strokeWidth={1.5} strokeDasharray="4 4" />
+      {dots}
+      <circle cx={250} cy={100} r={9} fill="none" stroke={LEAF} strokeWidth={1.5} />
+    </>
+  )
+}
+
 const DRAWINGS: Record<string, () => ReactNode> = {
   'bot-from-scratch': Bot,
   'feature-pipeline': Features,
@@ -250,6 +276,7 @@ const DRAWINGS: Record<string, () => ReactNode> = {
   'graphics-engine': Engine,
   nki2sfz: Nki,
   pythia: Pythia,
+  localization: Localization,
 }
 
 /** The drawing for a project, or a plain panel when it has none yet. */

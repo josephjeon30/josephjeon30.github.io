@@ -1,0 +1,17 @@
+{
+  "title": "chordinate",
+  "intro": "A small music program I'm building so my friends and I can work on the same song at once, each on our own computer. It has a channel rack, piano roll, playlist and mixer, and it runs real VST3 and Audio Unit plugins.",
+  "how": {
+    "heading": "How it works",
+    "text": "Each of us runs the app. A small server on my PC holds every project and passes changes between whoever has it open. The audio engine is C++ (JUCE), which plays the song and hosts the plugins. The interface is a React page inside the app's window, which talks to the engine. Nothing plays on the server: every computer renders the song itself.",
+    "caption": "Everyone's app sends its edits to the server, which keeps the project and sends each edit on to everyone else."
+  },
+  "edits": {
+    "heading": "Edits, not files",
+    "text": "Nobody sends the whole song around. Every change is a small operation, like adding a note, moving a clip or turning a knob, and the server puts them in one order so every copy ends up the same. Undo only takes back your own edits. Samples and plugin settings are files that get uploaded once by their hash, so anyone who opens the project later gets the same sounds and presets."
+  },
+  "fl": {
+    "heading": "Bringing in FL Studio projects",
+    "text": "Most of our old songs are FL Studio projects, so chordinate reads .flp files: channels, patterns, the playlist, automation, sampler channels and the plugins' saved settings, including ones saved on a Mac. FL's file format isn't documented, so this part came from taking apart a lot of project files."
+  }
+}

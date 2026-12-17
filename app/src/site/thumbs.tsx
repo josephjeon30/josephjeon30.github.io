@@ -265,6 +265,35 @@ function Localization() {
   )
 }
 
+/** A playlist of clips on a few tracks, with two people's cursors in it. */
+function Chordinate() {
+  const rand = noise(5)
+  const rows = 5, top = 26, rh = 26, x0 = 20, x1 = 300, beat = 17.5
+  const clips: ReactNode[] = []
+  for (let r = 0; r < rows; r++) {
+    let b = Math.floor(rand() * 3)
+    while (b < 15) {
+      const len = 2 + Math.floor(rand() * 4)
+      const end = Math.min(16, b + len)
+      clips.push(<rect key={`${r}-${b}`} x={x0 + b * beat + 1} y={top + r * rh + 3} width={(end - b) * beat - 2} height={rh - 6} rx={3} fill={r % 2 ? RED : BLUE} opacity={0.75} />)
+      b = end + Math.floor(rand() * 3)
+    }
+  }
+  return (
+    <>
+      {Array.from({ length: 17 }, (_, i) => <line key={`g${i}`} x1={x0 + i * beat} y1={top} x2={x0 + i * beat} y2={top + rows * rh} stroke={RULE} strokeWidth={i % 4 ? 0.6 : 1.2} />)}
+      {Array.from({ length: rows + 1 }, (_, r) => <line key={`r${r}`} x1={x0} y1={top + r * rh} x2={x1} y2={top + r * rh} stroke={RULE} strokeWidth={1} />)}
+      {clips}
+      <line x1={x0 + 6.5 * beat} y1={top - 8} x2={x0 + 6.5 * beat} y2={top + rows * rh + 4} stroke={LEAF} strokeWidth={2} />
+      <path d={`M${x0 + 10 * beat} ${top + 2 * rh + 8} l0 16 l4.5 -4.5 l6 0 z`} fill={INK} />
+      <circle cx={x0 + 10 * beat + 13} cy={top + 2 * rh + 28} r={5} fill={RED} />
+      <path d={`M${x0 + 3 * beat} ${top + 3 * rh + 10} l0 16 l4.5 -4.5 l6 0 z`} fill={INK} />
+      <circle cx={x0 + 3 * beat + 13} cy={top + 3 * rh + 30} r={5} fill={BLUE} />
+      {[0, 1, 2].map((i) => <circle key={`u${i}`} cx={x0 + 8 + i * 15} cy={top + rows * rh + 22} r={6} fill={[BLUE, RED, LEAF][i]} stroke={WELL} strokeWidth={2} />)}
+    </>
+  )
+}
+
 const DRAWINGS: Record<string, () => ReactNode> = {
   'bot-from-scratch': Bot,
   'feature-pipeline': Features,
@@ -277,6 +306,7 @@ const DRAWINGS: Record<string, () => ReactNode> = {
   nki2sfz: Nki,
   pythia: Pythia,
   localization: Localization,
+  chordinate: Chordinate,
 }
 
 /** The drawing for a project, or a plain panel when it has none yet. */

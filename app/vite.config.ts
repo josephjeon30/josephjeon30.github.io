@@ -38,6 +38,7 @@ export default defineConfig({
         manage: resolve(here, 'write/manage/index.html'),
         pythia: resolve(here, 'pythia/index.html'),
         localize: resolve(here, 'localize/index.html'),
+        chordinate: resolve(here, 'chordinate/index.html'),
       },
     },
   },

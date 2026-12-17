@@ -39,14 +39,44 @@
     "count": "blinks fitted",
     "caveat": "I've simplified one thing. Each blink here is simulated alone on its own patch of camera. In a real experiment, getting blinks sparse enough not to overlap is most of the chemistry."
   },
+  "moving": {
+    "heading": "A molecule that moves",
+    "text": "Everything above assumes the molecule stays put while the camera is open. A motor protein doesn't. Kinesin walks along a microtubule at roughly 1 µm/s, which is 1000 nm/s. So here the molecule moves in a straight line at a steady speed and gives off photons at a steady rate, and I choose how long each exposure lasts. A longer exposure collects more photons, but the spot smears along the path. The image is the middle frame of a one-second track. The green line is the stretch the molecule covered during that frame. The red cross is the same fit as before, which still assumes a round spot that isn't moving.",
+    "speed": "Speed (nm/s)",
+    "rate": "Photons per second",
+    "open": "Exposure time (ms)",
+    "again": "New track",
+    "count": "Photons in one exposure",
+    "travel": "Distance moved in one exposure",
+    "fitError": "Error against the average position",
+    "momentError": "Error against a random moment",
+    "best": "Best exposure (error there)",
+    "found": "Speed from the track",
+    "track": "One second of track. The green line is the true position. Each red bar is one exposure, drawn across the time the camera was open and at the height of the fitted position. Short exposures give lots of noisy bars. Long ones give a few accurate bars, and a bar can't say where the molecule was inside it. The speed in the table is the slope of a straight line through the bars, and its uncertainty comes from how far the bars scatter around that line.",
+    "trade": "I expected the smear to add straight onto the fit's error. It doesn't, and the reason is that there are two different errors. The first is against the molecule's average position during the exposure. The smear is the same on both sides of that average, so it doesn't pull the fit either way, and the error stays close to the still-molecule limit until the molecule has moved about as far as the blur is wide. The second is against where the molecule was at one random moment of the exposure, which is what you need if you want to say where it was and when. During the exposure the molecule is spread evenly over the distance it moved, and an even spread has a standard deviation of that distance divided by √12. That adds to the fit's error in quadrature, and the sum has a minimum.",
+    "key": {
+      "still": "limit for a still molecule",
+      "smear": "smear, distance moved / √12",
+      "fitted": "fit against the average position",
+      "total": "fit against a random moment"
+    },
+    "curve": "Error along the direction of motion against exposure time, for the speed and photon rate above. Lines are calculated and each dot is measured from 200 simulated exposures. With the starting settings (800 nm/s, 10,000 photons per second, 130 nm blur) the white line is lowest at 31 ms, where the error is 12 nm. The red line is lowest near 380 ms at 3.7 nm, and by then the molecule has moved 300 nm. Two limits. With fewer than about 200 photons in an exposure the dots sit above the lines, because the lines are only exact when photons are plentiful, and I don't measure below 50. And I end the red and white lines once the molecule moves more than four blur widths in one exposure. Past that the spot is a streak, the round-spot fit wanders along it, and my prediction stops matching the dots.",
+    "axisTime": "time (s)",
+    "axisPlace": "position (nm)",
+    "axisOpen": "exposure time (ms)",
+    "axisError": "error along the motion (nm)",
+    "caveat": "Constant speed is a simplification. A real kinesin moves in 8 nm steps, pauses and falls off, and I haven't simulated any of that. The background is fixed at 100 photons per pixel per second, the blur width is the one set at the top of the page, and the camera has no dead time between exposures. One thing I didn't expect is that the speed from the track barely depends on the exposure time. Shorter exposures give more points that are each worse, and the two cancel."
+  },
   "how": {
     "heading": "How it works",
     "items": [
       "I model the blurred spot as a two-dimensional Gaussian. The photons a pixel expects are the part of that Gaussian inside the pixel, plus a flat background.",
       "The photons a pixel actually counts follow a Poisson distribution around that expectation. That randomness is the only noise in the simulation. It's also the noise that sets the limit in a good experiment.",
       "The fit adjusts four numbers (x, y, brightness, background) by Newton's method until the observed counts are as likely as possible.",
-      "The bound comes from the Fisher information matrix for the same four numbers. When the measured spread of the fit sits on the ring, the fit is using all the information the photons carry."
+      "The bound comes from the Fisher information matrix for the same four numbers. When the measured spread of the fit sits on the ring, the fit is using all the information the photons carry.",
+      "For the moving molecule I cut each exposure into at least 16 slices of time, add up the image expected from each slice, and apply the photon noise once to the total. The fit is unchanged and still assumes a still, round spot.",
+      "The red line in the last chart can't be the Cramér–Rao bound, because the fit there assumes the wrong shape of spot. It's the scatter expected of a maximum-likelihood fit whose model is wrong, which is worked out from the average curvature of the log-likelihood and the spread of its slope. At zero speed those two are equal and it turns back into the bound."
     ],
-    "source": "It all runs in your browser, in about 200 lines of arithmetic with no libraries. The fitting method follows Smith, Joseph, Rieger and Lidke, Nature Methods 7, 373 (2010)."
+    "source": "It all runs in your browser, in about 300 lines of arithmetic with no libraries. The fitting method follows Smith, Joseph, Rieger and Lidke, Nature Methods 7, 373 (2010). The formula for a fit with the wrong model is from White, Econometrica 50, 1 (1982)."
   }
 }

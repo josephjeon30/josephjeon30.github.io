@@ -75,9 +75,7 @@ export function expected(spot: Spot, sigma: number, size: number) {
 
 /** One camera exposure: the expected image with photon-counting noise. */
 export function expose(spot: Spot, sigma: number, size: number, rand: () => number) {
-  const mean = expected(spot, sigma, size), out = new Float64Array(mean.length)
-  for (let k = 0; k < mean.length; k++) out[k] = poisson(mean[k], rand)
-  return out
+  return counted(expected(spot, sigma, size), rand)
 }
 
 /** The simplest estimate: the brightness-weighted centre, after subtracting the edge level. */
@@ -177,4 +175,135 @@ export function trials(spot: Spot, sigma: number, size: number, count: number, r
     f2 += (f.x - spot.x) ** 2; c2 += (c.x - spot.x) ** 2
   }
   return { fits, centres, fitError: Math.sqrt(f2 / count), centroidError: Math.sqrt(c2 / count) }
+}
+
+// ---------- a molecule that moves while the camera is open ----------
+//
+// Times are in seconds, speeds in pixels per second, diffusion in pixels² per second.
+
+export interface Point { x: number; y: number }
+
+/**
+ * Where a molecule is at the middle of each of `steps` equal slices of one exposure.
+ * It starts at `start` and moves along x at a constant `speed`. With `diffusion` set it
+ * also jitters at random in both directions (Brownian motion), which needs `rand`.
+ */
+export function path(start: Point, speed: number, exposure: number, steps: number, diffusion = 0, rand?: () => number): Point[] {
+  const dt = exposure / steps, out: Point[] = []
+  let jx = 0, jy = 0
+  for (let k = 0; k < steps; k++) {
+    if (diffusion > 0 && rand) {
+      const kick = Math.sqrt(2 * diffusion * (k ? dt : dt / 2))     // the first slice only runs to its middle
+      jx += kick * normal(rand); jy += kick * normal(rand)
+    }
+    out.push({ x: start.x + speed * dt * (k + 0.5) + jx, y: start.y + jy })
+  }
+  return out
+}
+
+/** The average of a set of positions: where the molecule was on average during the exposure. */
+export function middle(points: Point[]): Point {
+  let x = 0, y = 0
+  for (const p of points) { x += p.x; y += p.y }
+  return { x: x / points.length, y: y / points.length }
+}
+
+/**
+ * The photons each pixel expects when the molecule visits every position in `points` for
+ * an equal share of the exposure: the still spot, averaged along the path. `photons` and
+ * `background` are totals for the whole exposure.
+ */
+export function smeared(points: Point[], photons: number, background: number, sigma: number, size: number) {
+  const out = new Float64Array(size * size).fill(background)
+  const ex = new Float64Array(size), ey = new Float64Array(size)
+  const each = photons / points.length
+  for (const p of points) {
+    for (let i = 0; i < size; i++) { ex[i] = share(i, p.x, sigma); ey[i] = share(i, p.y, sigma) }
+    for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) out[j * size + i] += each * ex[i] * ey[j]
+  }
+  return out
+}
+
+/** Photon-counting noise on any expected image. */
+export function counted(mean: Float64Array, rand: () => number) {
+  const out = new Float64Array(mean.length)
+  for (let k = 0; k < mean.length; k++) out[k] = poisson(mean[k], rand)
+  return out
+}
+
+/**
+ * How much the still-spot fit should scatter when the expected image is `mean`, whatever
+ * its shape. The fit assumes a round spot of width sigma. If the real spot is smeared, the
+ * fit settles on the round spot that is closest to it, and its scatter around that answer
+ * is no longer the Cramér–Rao bound. It is A⁻¹ B A⁻¹, where A is the average curvature of
+ * the log-likelihood and B is the spread of its slope, both taken under the real image
+ * (White, Econometrica 50, 1 (1982)). For a spot that really is round and still, A = B and
+ * this is `bound` again. Returns the closest round spot and the standard deviations of x and y.
+ */
+export function fitSpread(mean: Float64Array, size: number, sigma: number) {
+  const p = fit(mean, size, sigma)
+  let A: number[][] = [], B: number[][] = []
+  for (let pass = 0; pass < 50; pass++) {
+    A = [0, 1, 2, 3].map(() => [0, 0, 0, 0]); B = [0, 1, 2, 3].map(() => [0, 0, 0, 0])
+    const slope = [0, 0, 0, 0]
+    for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
+      const ex = share(i, p.x, sigma), ey = share(j, p.y, sigma)
+      const dx = dShare(i, p.x, sigma), dy = dShare(j, p.y, sigma)
+      const mu = p.photons * ex * ey + p.background, m = mean[j * size + i]
+      const g = [p.photons * dx * ey, p.photons * ex * dy, ex * ey, 1]
+      const h = [                                        // curvature of mu, including the mixed terms
+        [p.photons * d2Share(i, p.x, sigma) * ey, p.photons * dx * dy, dx * ey, 0],
+        [p.photons * dx * dy, p.photons * ex * d2Share(j, p.y, sigma), ex * dy, 0],
+        [dx * ey, ex * dy, 0, 0],
+        [0, 0, 0, 0],
+      ]
+      const w = m / (mu * mu), c = m / mu - 1
+      for (let a = 0; a < 4; a++) {
+        slope[a] += g[a] * c
+        for (let b = 0; b < 4; b++) { A[a][b] += g[a] * g[b] * w - h[a][b] * c; B[a][b] += g[a] * g[b] * w }
+      }
+    }
+    // A full Newton step towards the round spot that fits the noise-free image best.
+    const inv = invert(A), step = inv.map((row) => row.reduce((s, v, b) => s + v * slope[b], 0))
+    p.x += step[0]; p.y += step[1]
+    p.photons = Math.max(1, p.photons + step[2]); p.background = Math.max(1e-6, p.background + step[3])
+    if (Math.abs(step[0]) + Math.abs(step[1]) + Math.abs(step[2]) / p.photons + Math.abs(step[3]) < 1e-10) break
+  }
+  const inv = invert(A)
+  const cov = (a: number) => {
+    let s = 0
+    for (let k = 0; k < 4; k++) for (let l = 0; l < 4; l++) s += inv[a][k] * B[k][l] * inv[a][l]
+    return Math.sqrt(s)
+  }
+  return { spot: p, x: cov(0), y: cov(1) }
+}
+
+/**
+ * Repeat one exposure of a moving molecule many times and fit each as if it stood still.
+ * `along` and `across` are the root-mean-square errors against the molecule's average
+ * position, along the motion and across it. `instant` is the error along the motion
+ * against where the molecule was at one random moment of the exposure.
+ */
+export function movingTrials(points: Point[], photons: number, background: number, sigma: number, size: number, count: number, rand: () => number) {
+  const mean = smeared(points, photons, background, sigma, size), mid = middle(points)
+  let a2 = 0, c2 = 0, i2 = 0, bias = 0
+  for (let t = 0; t < count; t++) {
+    const f = fit(counted(mean, rand), size, sigma)
+    const at = points[Math.floor(rand() * points.length)]
+    a2 += (f.x - mid.x) ** 2; c2 += (f.y - mid.y) ** 2; i2 += (f.x - at.x) ** 2; bias += f.x - mid.x
+  }
+  return { along: Math.sqrt(a2 / count), across: Math.sqrt(c2 / count), instant: Math.sqrt(i2 / count), bias: bias / count }
+}
+
+/** The straight line through points (t, x) by least squares, with the uncertainty of its slope. */
+export function line(t: number[], x: number[]) {
+  const n = t.length
+  let mt = 0, mx = 0
+  for (let k = 0; k < n; k++) { mt += t[k] / n; mx += x[k] / n }
+  let stt = 0, stx = 0
+  for (let k = 0; k < n; k++) { stt += (t[k] - mt) ** 2; stx += (t[k] - mt) * (x[k] - mx) }
+  const slope = stx / stt, intercept = mx - slope * mt
+  let rss = 0
+  for (let k = 0; k < n; k++) rss += (x[k] - intercept - slope * t[k]) ** 2
+  return { slope, intercept, slopeError: n > 2 ? Math.sqrt(rss / (n - 2) / stt) : NaN }
 }

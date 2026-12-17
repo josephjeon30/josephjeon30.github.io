@@ -70,17 +70,17 @@
     "group": "Tools"
   },
   {
+    "slug": "chordinate",
+    "title": "chordinate",
+    "summary": "A music program my friends and I can work in together: each edit reaches everyone's copy of the song, plugins and their settings included. It also opens FL Studio projects.",
+    "url": "chordinate/",
+    "group": "Tools"
+  },
+  {
     "slug": "pythia",
     "title": "Pythia",
     "summary": "A loop that comes up with forex trading strategies, backtests them, and only keeps the ones that survive a permutation test on data it never saw.",
     "url": "pythia/",
     "group": "Research"
-  },
-  {
-    "slug": "chordinate",
-    "title": "chordinate",
-    "summary": "A music program my friends and I can work in together: each edit reaches everyone's copy of the song, plugins and their settings included. It also opens FL Studio projects.",
-    "url": "chordinate/",
-    "group": "Misc"
   }
 ]

@@ -12,11 +12,15 @@ import { OPEN, type Frets } from './theory'
 const BASE = '/chords/samples/'
 
 /** A set of recordings, or the built-in string. */
-export interface SoundSet { id: string; name: string; low?: number; high?: number; ext?: string; base?: string }
+export interface SoundSet {
+  id: string; name: string; low?: number; high?: number; ext?: string; base?: string
+  /** Cents each recording is off true pitch, by MIDI note. Corrected as the note plays. */
+  tune?: Record<string, number>
+}
 export const SYNTH: SoundSet = { id: 'synth', name: 'Synthesized string' }
 
 interface Voice { src: AudioBufferSourceNode; gain: GainNode; string: number; at: number; cut: boolean }
-interface Take { buffer: AudioBuffer; offset: number }
+interface Take { buffer: AudioBuffer; offset: number; rate?: number }
 
 /** Where the note really starts, so a strum stays tight whatever the encoder padded. */
 function onset(buffer: AudioBuffer): number {
@@ -47,7 +51,7 @@ export class Guitar {
   private synth = new Map<number, Take>()
   private voices: Voice[] = []
   private listing: Promise<SoundSet[]> | null = null
-  /** The sets found on this server, local ones first, the synthesized string last. */
+  /** The sets found on this server: published ones, then local ones, then the synthesized string. The first is the default. */
   sets: SoundSet[] = [SYNTH]
   current: SoundSet = SYNTH
 
@@ -75,7 +79,7 @@ export class Guitar {
           return (await res.json() as SoundSet[]).map((set) => ({ ...set, base: `${base}${set.id}/` }))
         } catch { return [] }
       }
-      this.sets = [...await read(`${BASE}local/`), ...await read(BASE), SYNTH]
+      this.sets = [...await read(BASE), ...await read(`${BASE}local/`), SYNTH]
       return this.sets
     })())
   }
@@ -96,7 +100,7 @@ export class Guitar {
             const file = await fetch(`${set.base}${note}.${set.ext}`)
             if (!file.ok) return
             const buffer = await ctx.decodeAudioData(await file.arrayBuffer())
-            takes.set(note, { buffer, offset: onset(buffer) })
+            takes.set(note, { buffer, offset: onset(buffer), rate: 2 ** (-(set.tune?.[note] ?? 0) / 1200) })
           } catch { /* this note falls back to the synthesized string */ }
         }))
         return takes
@@ -131,10 +135,11 @@ export class Guitar {
 
   pluck(string: number, fret: number, time: number, level = 1) {
     if (!this.ctx || !this.out || fret < 0) return
-    const { buffer, offset } = this.take(OPEN[string] + fret)
+    const { buffer, offset, rate } = this.take(OPEN[string] + fret)
     this.cut(string, time)
     const src = this.ctx.createBufferSource(), gain = this.ctx.createGain()
     src.buffer = buffer
+    if (rate) src.playbackRate.value = rate
     gain.gain.value = level
     src.connect(gain).connect(this.out)
     src.start(Math.max(time, this.ctx.currentTime), offset)

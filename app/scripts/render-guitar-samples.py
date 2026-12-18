@@ -20,7 +20,9 @@ installed and activated on this machine.
 
     # Serum 1 presets (.fxp) work too:  $R serum <id> <name> --preset some.fxp
 
-Each run adds its set to index.json next to the sets, which is what the page reads.
+Each run adds its set to index.json next to the sets, which is what the page reads. It also
+measures how far each recording is from true pitch (a sampled guitar is a real guitar, and
+some frets are tens of cents out) and writes that down for the page to correct.
 """
 import argparse, hashlib, json, os, re, struct, subprocess, sys, tempfile, time
 import numpy as np
@@ -108,6 +110,22 @@ for _ in range(10 if args.kind == "agl" else 2):
     time.sleep(1.0)
     plugin([], duration=0.5, sample_rate=SR, reset=False)
 
+def cents_off(audio, note):
+    """How far a take's pitch is from the note it should be, in cents, by its fundamental."""
+    want = 440 * 2 ** ((note - 69) / 12)
+    size = 1 << 18
+    freqs = np.fft.rfftfreq(size, 1 / SR)
+    near = (freqs > want * 0.94) & (freqs < want * 1.06)
+    found = []
+    for channel in audio:
+        part = channel[int(0.2 * SR):int(1.2 * SR)]
+        spectrum = np.abs(np.fft.rfft(part * np.hanning(len(part)), size))
+        if spectrum[near].max() < 8 * np.median(spectrum[near]):
+            continue   # no clear fundamental to measure
+        found.append(1200 * np.log2(freqs[near][np.argmax(spectrum[near])] / want))
+    return round(float(np.mean(found)), 1) if found else 0.0
+
+
 def record(note):
     audio = plugin(
         [Message("note_on", note=note + args.transpose, velocity=100, time=0.05), Message("note_off", note=note + args.transpose, time=0.05 + hold)],
@@ -116,7 +134,7 @@ def record(note):
     return audio
 
 
-takes = {}
+takes, tune = {}, {}
 for note in range(LOW, HIGH + 1):
     # Keep a take only once two in a row come out equally loud: a note whose samples were still
     # loading is quieter than it should be.
@@ -134,7 +152,8 @@ for note in range(LOW, HIGH + 1):
     fade = int(0.3 * SR)
     audio[:, -fade:] *= np.linspace(1, 0, fade)
     takes[note] = audio
-    print(note, round(float(level.max()), 3), file=sys.stderr)
+    tune[note] = cents_off(audio, note)
+    print(note, round(float(level.max()), 3), f"{tune[note]:+.1f} cents", file=sys.stderr)
 
 os.makedirs(out, exist_ok=True)
 # Bring every note halfway toward the typical loudness, so no one fret jumps out of a chord.
@@ -149,7 +168,13 @@ with tempfile.TemporaryDirectory() as tmp:
 
 index = os.path.join(os.path.dirname(out), "index.json")
 sets = json.load(open(index)) if os.path.exists(index) else []
-sets = [s for s in sets if s["id"] != args.id] + [{"id": args.id, "name": args.name, "low": LOW, "high": HIGH, "ext": "m4a"}]
+made = {
+    "id": args.id, "name": args.name, "low": LOW, "high": HIGH, "ext": "m4a",
+    # How far each recording is from true pitch, for the page to correct as it plays.
+    "tune": {str(note): cents for note, cents in tune.items() if abs(cents) >= 2},
+}
+# A set recorded again keeps its place in the list: the first one is the page's default.
+sets = [made if s["id"] == args.id else s for s in sets] if any(s["id"] == args.id for s in sets) else sets + [made]
 with open(index, "w") as f:
     json.dump(sets, f, indent=2)
     f.write("\n")

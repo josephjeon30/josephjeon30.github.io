@@ -2,5 +2,5 @@
 .ipynb_checkpoints/
 .claude/
 app/node_modules/
-app/public/chords/samples/
-chords/samples/
+app/public/chords/samples/local/
+chords/samples/local/

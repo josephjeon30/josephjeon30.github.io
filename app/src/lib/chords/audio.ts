@@ -1,15 +1,18 @@
 // The guitar the chord notebook plays.
 //
-// It plays one recording per pitch when the recordings are there (chords/samples/, made
-// by scripts/render-guitar-samples.py and kept out of the repository), and a synthesized
-// plucked string otherwise. Each string holds one note at a time: a new note on a string
+// It plays one recording per pitch from a sound set in chords/samples/, made by
+// scripts/render-guitar-samples.py. The sets listed in samples/index.json are published
+// with the site; the ones in samples/local/ exist only on my computer. With no set, or
+// when "synth" is chosen, it plays a synthesized plucked string. Each string holds one note at a time: a new note on a string
 // cuts the one before it, as on a real guitar.
 
 import { OPEN, type Frets } from './theory'
 
 const BASE = '/chords/samples/'
 
-export type SoundKind = 'samples' | 'synth'
+/** A set of recordings, or the built-in string. */
+export interface SoundSet { id: string; name: string; low?: number; high?: number; ext?: string; base?: string }
+export const SYNTH: SoundSet = { id: 'synth', name: 'Synthesized string' }
 
 interface Voice { src: AudioBufferSourceNode; gain: GainNode; string: number; at: number; cut: boolean }
 interface Take { buffer: AudioBuffer; offset: number }
@@ -38,15 +41,17 @@ function plucked(ctx: AudioContext, note: number): AudioBuffer {
 export class Guitar {
   private ctx: AudioContext | null = null
   private out: GainNode | null = null
+  private loaded = new Map<string, Promise<Map<number, Take>>>()
   private takes = new Map<number, Take>()
   private synth = new Map<number, Take>()
   private voices: Voice[] = []
-  private loading: Promise<SoundKind> | null = null
-  kind: SoundKind = 'synth'
-  instrument = ''
+  private listing: Promise<SoundSet[]> | null = null
+  /** The sets found on this server, local ones first, the synthesized string last. */
+  sets: SoundSet[] = [SYNTH]
+  current: SoundSet = SYNTH
 
-  /** Start the audio (call from a click or key press) and load the recordings once. */
-  ready(): Promise<SoundKind> {
+  /** Start the audio. Call from a click or key press. */
+  private start(): AudioContext {
     if (!this.ctx) {
       this.ctx = new AudioContext()
       this.out = this.ctx.createGain()
@@ -56,27 +61,51 @@ export class Guitar {
       this.out.connect(limiter).connect(this.ctx.destination)
     }
     void this.ctx.resume()
-    return (this.loading ??= this.load())
+    return this.ctx
   }
 
-  private async load(): Promise<SoundKind> {
-    const ctx = this.ctx as AudioContext
-    try {
-      const res = await fetch(`${BASE}manifest.json`)
-      if (!res.ok) throw new Error('no recordings')
-      const manifest = await res.json() as { instrument: string; low: number; high: number; ext: string }
-      const notes = Array.from({ length: manifest.high - manifest.low + 1 }, (_, i) => manifest.low + i)
-      await Promise.all(notes.map(async (note) => {
+  /** Which sets this server has. */
+  list(): Promise<SoundSet[]> {
+    return (this.listing ??= (async () => {
+      const read = async (base: string): Promise<SoundSet[]> => {
         try {
-          const file = await fetch(`${BASE}${note}.${manifest.ext}`)
-          if (!file.ok) return
-          const buffer = await ctx.decodeAudioData(await file.arrayBuffer())
-          this.takes.set(note, { buffer, offset: onset(buffer) })
-        } catch { /* this note falls back to the synthesized string */ }
-      }))
-      if (this.takes.size) { this.kind = 'samples'; this.instrument = manifest.instrument }
-    } catch { /* no recordings here: synthesized strings */ }
-    return this.kind
+          const res = await fetch(`${base}index.json`)
+          if (!res.ok) return []
+          return (await res.json() as SoundSet[]).map((set) => ({ ...set, base: `${base}${set.id}/` }))
+        } catch { return [] }
+      }
+      this.sets = [...await read(`${BASE}local/`), ...await read(BASE), SYNTH]
+      return this.sets
+    })())
+  }
+
+  /** Start the audio and switch to a set (the first one found when none is named), loading its recordings once. */
+  async use(id?: string | null): Promise<SoundSet> {
+    const ctx = this.start()
+    const sets = await this.list()
+    const set = sets.find((s) => s.id === id) ?? sets[0]
+    if (!set.base) { this.takes = new Map(); return (this.current = set) }
+    let loading = this.loaded.get(set.id)
+    if (!loading) {
+      loading = (async () => {
+        const takes = new Map<number, Take>()
+        const notes = Array.from({ length: (set.high ?? 0) - (set.low ?? 0) + 1 }, (_, i) => (set.low ?? 0) + i)
+        await Promise.all(notes.map(async (note) => {
+          try {
+            const file = await fetch(`${set.base}${note}.${set.ext}`)
+            if (!file.ok) return
+            const buffer = await ctx.decodeAudioData(await file.arrayBuffer())
+            takes.set(note, { buffer, offset: onset(buffer) })
+          } catch { /* this note falls back to the synthesized string */ }
+        }))
+        return takes
+      })()
+      this.loaded.set(set.id, loading)
+    }
+    const takes = await loading
+    if (!takes.size) return this.use('synth')
+    this.takes = takes
+    return (this.current = set)
   }
 
   now(): number { return this.ctx ? this.ctx.currentTime : 0 }

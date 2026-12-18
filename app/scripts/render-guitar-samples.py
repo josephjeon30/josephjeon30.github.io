@@ -1,52 +1,130 @@
-"""Render one note per pitch from the Ample Guitar L plugin, for the chord notebook page.
+"""Record one note per pitch from a plugin, as a sound set for the chord notebook page.
 
-The plugin plays the notes itself (through Spotify's pedalboard host), so this needs
-Ample Guitar L installed and activated on this machine. The files go to
-app/public/chords/samples/, which is git-ignored: the recordings come from a commercial
-sample library and are for local use only. Without them the page falls back to a
-synthesized plucked string.
+The plugin plays the notes itself, hosted by Spotify's pedalboard, so it has to be
+installed and activated on this machine.
 
-    python3 -m venv venv && ./venv/bin/pip install pedalboard mido numpy soundfile
-    ./venv/bin/python app/scripts/render-guitar-samples.py
+    python3 -m venv venv && ./venv/bin/pip install pedalboard mido numpy soundfile zstandard cbor2
+    R="./venv/bin/python app/scripts/render-guitar-samples.py"
+    S2="/Library/Audio/Presets/Xfer Records/Serum 2 Presets/Presets/Factory/Guitar/Acoustic"
+
+    # A synthesized Serum 2 preset. Published with the site: app/public/chords/samples/<id>/
+    # (--transpose 12 because this preset sounds an octave below the key played.)
+    $R serum2 modelled "Modelled acoustic (Serum 2)" --preset "$S2/GTR - Acoustic Modelled String Pluck.SerumPreset" --transpose 12
+
+    # Sets made of someone's guitar recordings stay on this computer: --local puts them in
+    # app/public/chords/samples/local/, which is git-ignored.
+    $R serum2 room "Acoustic guitar in a room (Serum 2)" --preset "$S2/GTR - Acoustic Guitar in a Room.SerumPreset" --local
+    $R agl agl "Ample Guitar L" --local --hold 4.5
+
+    # Serum 1 presets (.fxp) work too:  $R serum <id> <name> --preset some.fxp
+
+Each run adds its set to index.json next to the sets, which is what the page reads.
 """
-import json, os, subprocess, sys, tempfile
+import argparse, hashlib, json, os, re, struct, subprocess, sys, tempfile
 import numpy as np
 import soundfile as sf
 from mido import Message
 from pedalboard import load_plugin
 
-PLUGIN = "/Library/Audio/Plug-Ins/VST3/AGL.vst3"
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public", "chords", "samples")
+SAMPLES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public", "chords", "samples")
 SR = 44100
 LOW, HIGH = 40, 81          # E2 (open low string) to A5 (17th fret, high string)
-HOLD, TOTAL = 4.5, 6.0      # seconds held, seconds kept
 
-os.makedirs(OUT, exist_ok=True)
-plugin = load_plugin(PLUGIN)
-plugin([], duration=2.0, sample_rate=SR, reset=False)   # let the library finish loading
+args = argparse.ArgumentParser()
+args.add_argument("kind", choices=["serum", "serum2", "agl"])
+args.add_argument("id")
+args.add_argument("name")
+args.add_argument("--preset")
+args.add_argument("--local", action="store_true")
+args.add_argument("--transpose", type=int, default=0)
+args.add_argument("--hold", type=float, default=3.0)
+args = args.parse_args()
+out = os.path.join(SAMPLES, "local" if args.local else "", args.id)
+hold, total = args.hold, args.hold + 1.5
+
+
+def juce_base64(data):
+    """JUCE's own base64 (MemoryBlock::toBase64Encoding): the size, a dot, then six bits a character, lowest bit first."""
+    table = ".ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+"
+    bits = int.from_bytes(data, "little")
+    return f"{len(data)}." + "".join(table[(bits >> (6 * i)) & 63] for i in range((len(data) * 8 + 5) // 6))
+
+
+def set_state(plugin, chunk):
+    xml = f'<?xml version="1.0" encoding="UTF-8"?> <VST3PluginState><IComponent>{juce_base64(chunk)}</IComponent></VST3PluginState>'.encode()
+    plugin.raw_state = b"VC2!" + struct.pack("<I", len(xml)) + xml + b"\x00"
+
+
+def load_fxp(plugin, path):
+    """Give Serum a .fxp preset. The preset's chunk is the same data the VST3 keeps as its state."""
+    d = open(path, "rb").read()
+    if d[:4] != b"CcnK" or d[8:12] != b"FPCh":
+        sys.exit(f"{path} is not a .fxp preset with a chunk")
+    set_state(plugin, d[0x3C:0x3C + struct.unpack(">I", d[0x38:0x3C])[0]])
+
+
+def xfer_unpack(data):
+    """Serum 2 files and states: "XferJson", a JSON header, then a zstd-compressed CBOR map."""
+    import cbor2, zstandard
+    n = struct.unpack("<Q", data[9:17])[0]
+    body = zstandard.ZstdDecompressor().decompress(data[17 + n + 8:], max_output_size=1 << 28)
+    return json.loads(data[17:17 + n]), cbor2.loads(body)
+
+
+def load_serum2(plugin, path):
+    """Give Serum 2 a .SerumPreset: the preset's settings, laid over the state the plugin starts with."""
+    import cbor2, zstandard
+    table = ".ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+"
+    text = re.search(rb"<IComponent>(\d+)\.([^<]*)</IComponent>", plugin.raw_state)
+    bits = sum(table.index(chr(c)) << (6 * i) for i, c in enumerate(text.group(2)))
+    header, state = xfer_unpack(bits.to_bytes(len(text.group(2)) * 6 // 8 + 1, "little")[:int(text.group(1))])
+    _, preset = xfer_unpack(open(path, "rb").read())
+    raw = cbor2.dumps({**state, **preset})
+    packed = zstandard.ZstdCompressor().compress(raw)
+    header = json.dumps({**header, "hash": hashlib.md5(packed).hexdigest()}, separators=(",", ":")).encode()
+    set_state(plugin, b"XferJson\x00" + struct.pack("<Q", len(header)) + header + struct.pack("<II", len(raw), 2) + packed)
+
+
+if args.kind == "serum":
+    plugin = load_plugin("/Library/Audio/Plug-Ins/VST3/Serum.vst3")
+    load_fxp(plugin, args.preset)
+elif args.kind == "serum2":
+    plugin = load_plugin("/Library/Audio/Plug-Ins/VST3/Serum2.vst3", plugin_name="Serum 2")
+    load_serum2(plugin, args.preset)
+else:
+    plugin = load_plugin("/Library/Audio/Plug-Ins/VST3/AGL.vst3")
+plugin([], duration=2.0, sample_rate=SR, reset=False)   # let it finish loading
 
 takes = {}
 for note in range(LOW, HIGH + 1):
     audio = plugin(
-        [Message("note_on", note=note, velocity=100, time=0.05), Message("note_off", note=note, time=0.05 + HOLD)],
-        duration=TOTAL, sample_rate=SR, buffer_size=512, reset=False)
+        [Message("note_on", note=note + args.transpose, velocity=100, time=0.05), Message("note_off", note=note + args.transpose, time=0.05 + hold)],
+        duration=total, sample_rate=SR, buffer_size=512, reset=False)
     plugin([], duration=1.5, sample_rate=SR, reset=False)   # let the tail die before the next note
-    mono = np.abs(audio).max(axis=0)
-    if mono.max() == 0:
+    level = np.abs(audio).max(axis=0)
+    if level.max() == 0:
         sys.exit(f"note {note} rendered silent: is the plugin activated?")
-    start = max(0, int(np.argmax(mono > 0.01 * mono.max())) - 64)
+    start = max(0, int(np.argmax(level > 0.01 * level.max())) - 64)
     audio = audio[:, start:]
     fade = int(0.3 * SR)
     audio[:, -fade:] *= np.linspace(1, 0, fade)
     takes[note] = audio
-    print(note, round(float(mono.max()), 3), file=sys.stderr)
+    print(note, round(float(level.max()), 3), file=sys.stderr)
 
-gain = 0.9 / max(float(np.abs(a).max()) for a in takes.values())
+os.makedirs(out, exist_ok=True)
+# Bring every note halfway toward the typical loudness, so no one fret jumps out of a chord.
+peaks = {note: float(np.abs(a).max()) for note, a in takes.items()}
+typical = float(np.median(list(peaks.values())))
+gains = {note: min(0.95 / p, 0.6 / (p * typical) ** 0.5) for note, p in peaks.items()}
 with tempfile.TemporaryDirectory() as tmp:
     for note, audio in takes.items():
         wav = os.path.join(tmp, f"{note}.wav")
-        sf.write(wav, (audio * gain).T, SR, subtype="PCM_24")
-        subprocess.run(["afconvert", "-f", "m4af", "-d", "aac", "-b", "112000", wav, os.path.join(OUT, f"{note}.m4a")], check=True)
+        sf.write(wav, (audio * gains[note]).T, SR, subtype="PCM_24")
+        subprocess.run(["afconvert", "-f", "m4af", "-d", "aac", "-b", "96000", wav, os.path.join(out, f"{note}.m4a")], check=True)
 
-with open(os.path.join(OUT, "manifest.json"), "w") as f:
-    json.dump({"instrument": "Ample Guitar L", "low": LOW, "high": HIGH, "ext": "m4a"}, f)
+index = os.path.join(os.path.dirname(out), "index.json")
+sets = json.load(open(index)) if os.path.exists(index) else []
+sets = [s for s in sets if s["id"] != args.id] + [{"id": args.id, "name": args.name, "low": LOW, "high": HIGH, "ext": "m4a"}]
+with open(index, "w") as f:
+    json.dump(sets, f, indent=2)
+    f.write("\n")

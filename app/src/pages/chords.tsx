@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type
 import { marked } from 'marked'
 
 import { GlassButton } from '@/components/liquid-glass'
-import { Guitar, type SoundKind } from '@/lib/chords/audio'
+import { Guitar, type SoundSet } from '@/lib/chords/audio'
 import { STRING_NAMES, fingering, identify, noteName, notesOf, parseChord, rootOf, voicings, type Frets } from '@/lib/chords/theory'
 import { T } from '@/site/content'
 import { Layout, mount } from '@/site/Layout'
@@ -18,6 +18,7 @@ import content from '../../../content/chords.json'
 
 const DOC = 'content/chords.json'
 const STORE = 'chords.notebook.v1'
+const SOUND = 'chords.sound'
 
 type Strum = 'once' | 'beat' | 'eighths' | 'arp'
 const STRUMS: { value: Strum; label: string }[] = [
@@ -221,7 +222,9 @@ function Chords() {
   const [playing, setPlaying] = useState<{ block: string; cell: string } | null>(null)
   const [running, setRunning] = useState(false)
   const [loop, setLoop] = useState(false)
-  const [sound, setSound] = useState<SoundKind | 'loading' | null>(null)
+  const [sets, setSets] = useState<SoundSet[]>([])
+  const [sound, setSound] = useState<string | null>(() => { try { return localStorage.getItem(SOUND) } catch { return null } })
+  const [loadingSound, setLoadingSound] = useState(false)
   const [drop, setDrop] = useState<Drop | null>(null)
 
   const guitar = useRef<Guitar | null>(null)
@@ -236,11 +239,24 @@ function Chords() {
 
   useEffect(() => { try { localStorage.setItem(STORE, JSON.stringify(nb)) } catch { /* private mode */ } }, [nb])
 
-  const wake = useCallback(async () => {
-    setSound((s) => s ?? 'loading')
-    const kind = await g.ready()
-    setSound(kind)
+  useEffect(() => { void g.list().then(setSets) }, [g])
+  const soundRef = useRef(sound); soundRef.current = sound
+
+  /** Start the audio with the chosen sound set, loading it the first time. */
+  const wake = useCallback(async (id: string | null = soundRef.current) => {
+    if (g.current.id === (id ?? g.sets[0].id) && g.now() > 0) { await g.use(id); return }
+    setLoadingSound(true)
+    const set = await g.use(id)
+    setLoadingSound(false)
+    setSound(set.id)
   }, [g])
+
+  const pickSound = async (id: string) => {
+    try { localStorage.setItem(SOUND, id) } catch { /* private mode */ }
+    setSound(id)
+    await wake(id)
+    if (!running) { const t = g.now() + 0.02; g.mute(t); g.strum(sel?.block.frets ?? [-1, 3, 2, 0, 1, 0], t, { spread: 0.03 }) }
+  }
 
   // ----- playing -----
 
@@ -420,9 +436,7 @@ function Chords() {
     endDrag()
   }
 
-  const soundNote = sound === 'samples' ? `Sound: ${g.instrument} recordings`
-    : sound === 'synth' ? 'Sound: synthesized strings (no guitar recordings on this server)'
-    : sound === 'loading' ? 'Loading the guitar…' : 'Shift+Enter runs a cell · Space plays or stops'
+  const hint = loadingSound ? 'Loading the guitar…' : 'Shift+Enter runs a cell · Space plays or stops'
 
   const bar = (on: boolean) => <div className={`h-0.5 rounded ${on ? 'bg-sky' : 'bg-transparent'}`} />
 
@@ -449,12 +463,18 @@ function Chords() {
           />
           bpm
         </label>
+        <label className="flex items-center gap-2 text-[0.85rem] text-muted">
+          Sound
+          <select className={`${field} max-w-[15rem] text-[0.85rem]`} value={sound ?? sets[0]?.id ?? 'synth'} onChange={(e) => void pickSound(e.target.value)}>
+            {sets.map((set) => <option key={set.id} value={set.id}>{set.name}</option>)}
+          </select>
+        </label>
         <span className="ml-auto flex gap-2">
           <button type="button" className={tool} onClick={() => addCell(row(['C']))}>+ Chords</button>
           <button type="button" className={tool} onClick={() => addCell(note(''))}>+ Text</button>
           <button type="button" className={tool} onClick={() => { if (confirm('Replace this notebook with the starting example?')) { stop(); setSelected(null); setNb(starter()) } }}>Reset</button>
         </span>
-        <span className="basis-full text-[0.8rem] text-dim">{soundNote}</span>
+        <span className="basis-full text-[0.8rem] text-dim">{hint}</span>
       </div>
 
       <div className="py-4" onDrop={onDrop} onDragOver={(e) => { if (drag.current) e.preventDefault() }} data-no-edit="">

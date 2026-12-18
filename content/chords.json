@@ -5,6 +5,6 @@
     "heading": "How it works",
     "p1": "A chord cell is a row of blocks, and each block is six fret numbers, one per string, plus how many beats it lasts and how it's played. Typing a name like F#m7 looks up a shape: an open chord if there is one, otherwise a barre shape slid up to the right fret. Clicking the fretboard goes the other way. The page collects the notes you're holding and works out which chord they spell.",
     "p2": "Running a cell schedules every note ahead of time on the audio clock, so the rhythm doesn't depend on how busy the page is. A strum is the strings played about 16 ms apart, and each string can only sound one note at a time, so a new note on a string cuts off the old one.",
-    "p3": "On my computer the notes are recordings I rendered from Ample Guitar L, one per pitch. Those recordings aren't mine to share, so the public site uses a synthesized plucked string instead (a burst of noise fed around a short delay line)."
+    "p3": "The notes are recordings, one per pitch, that I rendered from a synthesized acoustic guitar preset in Serum 2. On my own computer the Sound menu also has sets made from sampled guitars, like Ample Guitar L. Those recordings aren't mine to share, so they stay off the public site. The last choice in the menu is a string the page synthesizes itself, a burst of noise fed around a short delay line."
   }
 }

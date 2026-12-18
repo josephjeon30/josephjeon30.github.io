@@ -1,31 +1,166 @@
 {
-  "tempo": 96,
+  "tempo": 120,
   "cells": [
     {
-      "id": "s1",
-      "type": "text",
-      "text": "## Verse\nDrag a chord to move it. Click one to hear it and change its fingering."
+      "id": "9gfnghjz",
+      "type": "capo",
+      "fret": 3
     },
     {
-      "id": "s2",
+      "id": "lwzrm6qu",
+      "type": "pattern",
+      "on": true,
+      "measures": 2,
+      "res": 8,
+      "strum": [
+        "d",
+        "",
+        "",
+        "",
+        "d",
+        "",
+        "",
+        "d",
+        "",
+        "u",
+        "d",
+        "u",
+        "d",
+        "",
+        "d",
+        ""
+      ],
+      "rows": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "3afzzzt3",
       "type": "chords",
       "blocks": [
         {
-          "id": "s3",
-          "name": "C",
+          "id": "ufvbm869",
+          "name": "Fadd9",
           "frets": [
+            -1,
             -1,
             3,
             2,
-            0,
             1,
-            0
+            3
           ],
           "beats": 4,
           "strum": "once"
         },
         {
-          "id": "s4",
+          "id": "34sj1j2e",
           "name": "G",
           "frets": [
             3,
@@ -39,7 +174,7 @@
           "strum": "once"
         },
         {
-          "id": "s5",
+          "id": "5w7fnlo7",
           "name": "Am",
           "frets": [
             -1,
@@ -53,7 +188,7 @@
           "strum": "once"
         },
         {
-          "id": "s6",
+          "id": "xarojw79",
           "name": "F",
           "frets": [
             1,
@@ -69,16 +204,16 @@
       ]
     },
     {
-      "id": "s7",
+      "id": "kysno5e0",
       "type": "text",
       "text": "## Chorus"
     },
     {
-      "id": "s8",
+      "id": "as4rhtny",
       "type": "chords",
       "blocks": [
         {
-          "id": "s9",
+          "id": "febtgclt",
           "name": "F",
           "frets": [
             1,
@@ -92,7 +227,7 @@
           "strum": "once"
         },
         {
-          "id": "s10",
+          "id": "dug8tto0",
           "name": "G",
           "frets": [
             3,
@@ -106,7 +241,7 @@
           "strum": "once"
         },
         {
-          "id": "s11",
+          "id": "u6xsq4nw",
           "name": "Em7",
           "frets": [
             0,
@@ -120,7 +255,7 @@
           "strum": "once"
         },
         {
-          "id": "s12",
+          "id": "3eh74qfp",
           "name": "Am",
           "frets": [
             -1,
@@ -136,11 +271,11 @@
       ]
     },
     {
-      "id": "s13",
+      "id": "okua42am",
       "type": "chords",
       "blocks": [
         {
-          "id": "s14",
+          "id": "3ljb1lwg",
           "name": "Dm7",
           "frets": [
             -1,
@@ -154,7 +289,7 @@
           "strum": "once"
         },
         {
-          "id": "s15",
+          "id": "iuey13v2",
           "name": "G7",
           "frets": [
             3,
@@ -168,7 +303,7 @@
           "strum": "once"
         },
         {
-          "id": "s16",
+          "id": "x3167cr9",
           "name": "Cmaj7",
           "frets": [
             -1,
@@ -181,6 +316,85 @@
           "beats": 4,
           "strum": "once"
         }
+      ]
+    },
+    {
+      "id": "ajyu9gh8",
+      "type": "pattern",
+      "on": true,
+      "measures": 1,
+      "res": 8,
+      "strum": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "rows": [
+        [
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
       ]
     }
   ]

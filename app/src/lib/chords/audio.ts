@@ -2,7 +2,8 @@
 //
 // It plays one recording per pitch from a sound set in chords/samples/, made by
 // scripts/render-guitar-samples.py. The sets listed in samples/index.json are published
-// with the site; the ones in samples/local/ exist only on my computer. With no set, or
+// with the site; the ones in samples/local/ exist only on my computer, because they are
+// someone's recordings that I have no permission to share. With no set, or
 // when "synth" is chosen, it plays a synthesized plucked string. Each string holds one note at a time: a new note on a string
 // cuts the one before it, as on a real guitar.
 

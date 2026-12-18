@@ -7,14 +7,15 @@ installed and activated on this machine.
     R="./venv/bin/python app/scripts/render-guitar-samples.py"
     S2="/Library/Audio/Presets/Xfer Records/Serum 2 Presets/Presets/Factory/Guitar/Acoustic"
 
-    # A synthesized Serum 2 preset. Published with the site: app/public/chords/samples/<id>/
-    # (--transpose 12 because this preset sounds an octave below the key played.)
+    # Published with the site: app/public/chords/samples/<id>/
+    # Ample Guitar L (Ample Sound gave permission to publish these single-note recordings).
+    $R agl agl "Ample Guitar L" --hold 4.5
+    # A synthesized Serum 2 preset (--transpose 12: it sounds an octave below the key played).
     $R serum2 modelled "Modelled acoustic (Serum 2)" --preset "$S2/GTR - Acoustic Modelled String Pluck.SerumPreset" --transpose 12
 
-    # Sets made of someone's guitar recordings stay on this computer: --local puts them in
-    # app/public/chords/samples/local/, which is git-ignored.
+    # Sets made of someone's guitar recordings that I have no permission to share stay on this
+    # computer: --local puts them in app/public/chords/samples/local/, which is git-ignored.
     $R serum2 room "Acoustic guitar in a room (Serum 2)" --preset "$S2/GTR - Acoustic Guitar in a Room.SerumPreset" --local
-    $R agl agl "Ample Guitar L" --local --hold 4.5
 
     # Serum 1 presets (.fxp) work too:  $R serum <id> <name> --preset some.fxp
 

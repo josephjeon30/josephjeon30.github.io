@@ -43,9 +43,30 @@ function plucked(ctx: AudioContext, note: number): AudioBuffer {
   return buffer
 }
 
+/** A room to play in: 2.4 seconds of noise dying away, duller as it goes, different in each ear. */
+function room(ctx: AudioContext): AudioBuffer {
+  const sr = ctx.sampleRate, length = Math.round(sr * 2.4), wait = Math.round(sr * 0.012)
+  const impulse = ctx.createBuffer(2, length, sr)
+  for (let c = 0; c < 2; c++) {
+    const d = impulse.getChannelData(c)
+    let low = 0, energy = 0
+    for (let i = wait; i < length; i++) {
+      const t = (i - wait) / sr
+      low += (Math.random() * 2 - 1 - low) * (0.55 - 0.4 * Math.min(1, t / 1.5))   // the highs die first
+      d[i] = low * Math.exp(-t / 0.36) * Math.min(1, t / 0.004)
+      energy += d[i] * d[i]
+    }
+    const scale = 1 / Math.sqrt(energy)
+    for (let i = 0; i < length; i++) d[i] *= scale
+  }
+  return impulse
+}
+
 export class Guitar {
   private ctx: AudioContext | null = null
   private out: GainNode | null = null
+  private wet: GainNode | null = null
+  private reverb = 0.3
   private loaded = new Map<string, Promise<Map<number, Take>>>()
   private takes = new Map<number, Take>()
   private synth = new Map<number, Take>()
@@ -64,6 +85,12 @@ export class Guitar {
       const limiter = this.ctx.createDynamicsCompressor()
       limiter.threshold.value = -8; limiter.ratio.value = 6; limiter.attack.value = 0.003; limiter.release.value = 0.2
       this.out.connect(limiter).connect(this.ctx.destination)
+      // The reverb sits after the strings, so it rings on when a chord changes and cuts them.
+      const hall = this.ctx.createConvolver()
+      hall.buffer = room(this.ctx)
+      this.wet = this.ctx.createGain()
+      this.wet.gain.value = this.reverb
+      this.out.connect(hall).connect(this.wet).connect(limiter)
     }
     void this.ctx.resume()
     return this.ctx
@@ -111,6 +138,12 @@ export class Guitar {
     if (!takes.size) return this.use('synth')
     this.takes = takes
     return (this.current = set)
+  }
+
+  /** How much reverb, from 0 (none) to 1. */
+  setReverb(amount: number) {
+    this.reverb = amount
+    if (this.wet && this.ctx) this.wet.gain.setTargetAtTime(amount, this.ctx.currentTime, 0.03)
   }
 
   now(): number { return this.ctx ? this.ctx.currentTime : 0 }

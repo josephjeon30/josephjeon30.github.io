@@ -26,6 +26,7 @@ const STORE = 'chords.notebook.v1'
 /** The notebook every visitor starts from. The owner's Save notebook button writes it. */
 const PUBLISHED = 'content/chords-notebook.json'
 const SOUND = 'chords.sound'
+const REVERB = 'chords.reverb'
 
 /** A chord on a cell's timeline: its fingering, and the step it starts on. It lasts until the next chord starts. */
 interface Block { id: string; name: string; frets: Frets; at: number }
@@ -430,6 +431,7 @@ function Chords() {
   const [sets, setSets] = useState<SoundSet[]>([])
   const [sound, setSound] = useState<string | null>(() => { try { return localStorage.getItem(SOUND) } catch { return null } })
   const [loadingSound, setLoadingSound] = useState(false)
+  const [reverb, setReverb] = useState(() => { try { const v = Number(localStorage.getItem(REVERB) ?? 'x'); return v >= 0 && v <= 100 ? v : 30 } catch { return 30 } })
   /** While a cell is being dragged: the place in the notebook it would land. */
   const [drop, setDrop] = useState<number | null>(null)
 
@@ -504,6 +506,7 @@ function Chords() {
   usePageAction('Save notebook', publish)
 
   useEffect(() => { void g.list().then(setSets) }, [g])
+  useEffect(() => { g.setReverb(reverb / 100); try { localStorage.setItem(REVERB, String(reverb)) } catch { /* private mode */ } }, [g, reverb])
   const soundRef = useRef(sound); soundRef.current = sound
 
   /** Start the audio with the chosen sound set, loading it the first time. */
@@ -727,6 +730,10 @@ function Chords() {
           <select className={`${field} max-w-[15rem] text-[0.85rem]`} value={sound ?? sets[0]?.id ?? 'synth'} onChange={(e) => void pickSound(e.target.value)}>
             {sets.map((set) => <option key={set.id} value={set.id}>{set.name}</option>)}
           </select>
+        </label>
+        <label className="flex items-center gap-2 text-[0.85rem] text-muted">
+          Reverb
+          <input type="range" min={0} max={100} step={5} value={reverb} onChange={(e) => setReverb(Number(e.target.value))} className="w-24 accent-(--color-sky)" aria-valuetext={`${reverb}%`} />
         </label>
         <span className="ml-auto flex gap-2">
           <button type="button" className={tool} disabled={!past.current.length} onClick={undo} title="Undo (Ctrl or ⌘ Z)">↶ Undo</button>

@@ -12,12 +12,17 @@ import { GlassButton } from '@/components/liquid-glass'
 import { Guitar, type SoundSet } from '@/lib/chords/audio'
 import { STRING_NAMES, fingering, identify, noteName, notesOf, parseChord, rootOf, voicings, type Frets } from '@/lib/chords/theory'
 import { T } from '@/site/content'
+import { usePageAction } from '@/site/EditBar'
+import { commitFiles } from '@/site/github'
 import { Layout, mount } from '@/site/Layout'
 
 import content from '../../../content/chords.json'
+import publishedNotebook from '../../../content/chords-notebook.json'
 
 const DOC = 'content/chords.json'
 const STORE = 'chords.notebook.v1'
+/** The notebook every visitor starts from. The owner's Save notebook button writes it. */
+const PUBLISHED = 'content/chords-notebook.json'
 const SOUND = 'chords.sound'
 
 type Strum = 'once' | 'beat' | 'eighths' | 'arp'
@@ -41,23 +46,19 @@ const block = (name: string, beats = 4, strum: Strum = 'once'): Block => (
 const row = (names: string[], strum: Strum = 'once'): ChordCell => ({ id: newId(), type: 'chords', blocks: names.map((n) => block(n, 4, strum)) })
 const note = (text: string): TextCell => ({ id: newId(), type: 'text', text })
 
-const starter = (): Notebook => ({
-  tempo: 96,
-  cells: [
-    note('## Verse\nDrag a chord to move it. Click one to hear it and change its fingering.'),
-    row(['C', 'G', 'Am', 'F']),
-    note('## Chorus'),
-    row(['F', 'G', 'Em7', 'Am']),
-    row(['Dm7', 'G7', 'Cmaj7']),
-  ],
-})
+/** A notebook as it is saved: without the run counters, which belong to one visit. */
+const plain = (nb: Notebook): Notebook => ({ tempo: nb.tempo, cells: nb.cells.map((c) => (c.type === 'chords' ? { id: c.id, type: c.type, blocks: c.blocks } : c)) })
+const same = (a: Notebook, b: Notebook) => JSON.stringify(plain(a)) === JSON.stringify(plain(b))
 
-function load(): Notebook {
+const BUILT_IN = publishedNotebook as unknown as Notebook
+
+/** This visitor's own copy, kept in the browser once they change something. */
+function ownCopy(): Notebook | null {
   try {
     const saved = JSON.parse(localStorage.getItem(STORE) ?? 'null') as Notebook | null
     if (saved && Array.isArray(saved.cells)) return saved
-  } catch { /* start fresh */ }
-  return starter()
+  } catch { /* no copy */ }
+  return null
 }
 
 // ---------- changing a notebook ----------
@@ -217,7 +218,8 @@ type Drag = { kind: 'block' | 'cell'; id: string }
 type Drop = { kind: 'block'; cell: string; index: number } | { kind: 'cell'; index: number }
 
 function Chords() {
-  const [nb, setNb] = useState<Notebook>(load)
+  const [published, setPublished] = useState<Notebook>(BUILT_IN)
+  const [nb, setNb] = useState<Notebook>(() => ownCopy() ?? BUILT_IN)
   const [selected, setSelected] = useState<string | null>(null)
   const [playing, setPlaying] = useState<{ block: string; cell: string } | null>(null)
   const [running, setRunning] = useState(false)
@@ -237,7 +239,34 @@ function Chords() {
   const drag = useRef<Drag | null>(null)
   const nameInput = useRef<HTMLInputElement>(null)
 
-  useEffect(() => { try { localStorage.setItem(STORE, JSON.stringify(nb)) } catch { /* private mode */ } }, [nb])
+  // The visitor's copy is kept only while it differs from the published notebook.
+  useEffect(() => {
+    try {
+      if (same(nb, published)) localStorage.removeItem(STORE)
+      else localStorage.setItem(STORE, JSON.stringify(nb))
+    } catch { /* private mode */ }
+  }, [nb, published])
+
+  // Pick up a notebook published since this page was built, unless the visitor has their own copy.
+  useEffect(() => {
+    fetch(`/${PUBLISHED}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((fresh: Notebook) => {
+        if (!Array.isArray(fresh.cells)) return
+        setNb((n) => (same(n, BUILT_IN) ? fresh : n))
+        setPublished(fresh)
+      })
+      .catch(() => { /* offline: keep the built-in notebook */ })
+  }, [])
+
+  // For the owner: publish this notebook as the one every visitor starts from.
+  const publish = useCallback(async (token: string) => {
+    const saved = plain(nbRef.current)
+    await commitFiles(token, [{ path: PUBLISHED, content: JSON.stringify(saved, null, 2) + '\n' }], 'Save the chord notebook')
+    setPublished(saved)
+    return 'Notebook saved. The live site updates in about a minute.'
+  }, [])
+  usePageAction('Save notebook', publish)
 
   useEffect(() => { void g.list().then(setSets) }, [g])
   const soundRef = useRef(sound); soundRef.current = sound
@@ -472,7 +501,7 @@ function Chords() {
         <span className="ml-auto flex gap-2">
           <button type="button" className={tool} onClick={() => addCell(row(['C']))}>+ Chords</button>
           <button type="button" className={tool} onClick={() => addCell(note(''))}>+ Text</button>
-          <button type="button" className={tool} onClick={() => { if (confirm('Replace this notebook with the starting example?')) { stop(); setSelected(null); setNb(starter()) } }}>Reset</button>
+          <button type="button" className={tool} onClick={() => { if (confirm('Throw away your changes and go back to the saved notebook?')) { stop(); setSelected(null); setNb(published) } }}>Reset</button>
         </span>
         <span className="basis-full text-[0.8rem] text-dim">{hint}</span>
       </div>

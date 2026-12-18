@@ -441,6 +441,36 @@ function Chords() {
   const drag = useRef<Drag | null>(null)
   const nameInput = useRef<HTMLInputElement>(null)
 
+  // Undo and redo. Every change to the notebook is recorded here, whoever made it; a burst of
+  // changes close together (typing a note, dragging a divider) counts as one step.
+  const past = useRef<Notebook[]>([]), future = useRef<Notebook[]>([])
+  const before = useRef(nb), lastChange = useRef(0), unrecorded = useRef(false)
+  const [, redraw] = useState(0)
+  useEffect(() => {
+    const prev = before.current
+    before.current = nb
+    if (prev === nb) return
+    if (unrecorded.current) { unrecorded.current = false; return }
+    if (same(prev, nb)) return   // only a run counter changed
+    const now = Date.now()
+    if (now - lastChange.current > 600 || !past.current.length) past.current.push(prev)
+    if (past.current.length > 200) past.current.shift()
+    lastChange.current = now
+    future.current = []
+    redraw((n) => n + 1)
+  }, [nb])
+  const stepBack = useCallback((from: { current: Notebook[] }, to: { current: Notebook[] }) => {
+    const target = from.current.pop()
+    if (!target) return
+    to.current.push(nbRef.current)
+    unrecorded.current = true
+    lastChange.current = 0
+    setNb(target)
+    redraw((n) => n + 1)
+  }, [])
+  const undo = useCallback(() => stepBack(past, future), [stepBack])
+  const redo = useCallback(() => stepBack(future, past), [stepBack])
+
   // The visitor's copy is kept only while it differs from the published notebook.
   useEffect(() => {
     try {
@@ -455,7 +485,7 @@ function Chords() {
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((fresh: Notebook) => {
         if (!Array.isArray(fresh.cells)) return
-        setNb((n) => (same(n, BUILT_IN) ? fresh : n))
+        if (same(nbRef.current, BUILT_IN) && !same(fresh, BUILT_IN)) { unrecorded.current = true; setNb(fresh) }
         setPublished(fresh)
       })
       .catch(() => { /* offline: keep the built-in notebook */ })
@@ -637,6 +667,8 @@ function Chords() {
         return
       }
       if (typing) return
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return }
       if (e.key === ' ') { e.preventDefault(); if (running) stop(); else void runAll() }
       else if (e.key === 'Escape') setSelected(null)
       else if (sel && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
@@ -723,6 +755,8 @@ function Chords() {
           </select>
         </label>
         <span className="ml-auto flex gap-2">
+          <button type="button" className={tool} disabled={!past.current.length} onClick={undo} title="Undo (Ctrl or ⌘ Z)">↶ Undo</button>
+          <button type="button" className={tool} disabled={!future.current.length} onClick={redo} title="Redo (Shift Ctrl or ⌘ Z)">↷ Redo</button>
           <button type="button" className={tool} onClick={() => addCell(row(['C']))}>+ Chords</button>
           <button type="button" className={tool} onClick={() => addCell(note(''))}>+ Text</button>
           <button type="button" className={tool} onClick={() => addCell(capoCell())}>+ Capo</button>

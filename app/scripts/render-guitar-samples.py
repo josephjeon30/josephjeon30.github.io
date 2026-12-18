@@ -9,7 +9,8 @@ installed and activated on this machine.
 
     # Published with the site: app/public/chords/samples/<id>/
     # Ample Guitar L (Ample Sound gave permission to publish these single-note recordings).
-    $R agl agl "Ample Guitar L" --hold 4.5
+    # --set switches a plugin option: here its effects rack on, and double-tracking on.
+    $R agl agl "Ample Guitar L" --hold 4.5 --set fx_bypassed=false --set m_doubling_tog=true
     # A synthesized Serum 2 preset (--transpose 12: it sounds an octave below the key played).
     $R serum2 modelled "Modelled acoustic (Serum 2)" --preset "$S2/GTR - Acoustic Modelled String Pluck.SerumPreset" --transpose 12
 
@@ -21,7 +22,7 @@ installed and activated on this machine.
 
 Each run adds its set to index.json next to the sets, which is what the page reads.
 """
-import argparse, hashlib, json, os, re, struct, subprocess, sys, tempfile
+import argparse, hashlib, json, os, re, struct, subprocess, sys, tempfile, time
 import numpy as np
 import soundfile as sf
 from mido import Message
@@ -39,6 +40,7 @@ args.add_argument("--preset")
 args.add_argument("--local", action="store_true")
 args.add_argument("--transpose", type=int, default=0)
 args.add_argument("--hold", type=float, default=3.0)
+args.add_argument("--set", action="append", default=[], metavar="NAME=VALUE", help="a plugin parameter to change before recording")
 args = args.parse_args()
 out = os.path.join(SAMPLES, "local" if args.local else "", args.id)
 hold, total = args.hold, args.hold + 1.5
@@ -94,14 +96,36 @@ elif args.kind == "serum2":
     load_serum2(plugin, args.preset)
 else:
     plugin = load_plugin("/Library/Audio/Plug-Ins/VST3/AGL.vst3")
-plugin([], duration=2.0, sample_rate=SR, reset=False)   # let it finish loading
+for setting in args.set:
+    key, value = setting.split("=", 1)
+    if key not in plugin.parameters:
+        sys.exit(f"the plugin has no parameter called {key}")
+    setattr(plugin, key, {"true": True, "false": False}.get(value.lower(), value) if value.lower() in ("true", "false") else float(value))
+    print(key, "=", getattr(plugin, key), file=sys.stderr)
+# A sampler loads its recordings in the background, and until it has, notes come out silent
+# or thin. Give it real time to finish, running audio through it meanwhile.
+for _ in range(10 if args.kind == "agl" else 2):
+    time.sleep(1.0)
+    plugin([], duration=0.5, sample_rate=SR, reset=False)
 
-takes = {}
-for note in range(LOW, HIGH + 1):
+def record(note):
     audio = plugin(
         [Message("note_on", note=note + args.transpose, velocity=100, time=0.05), Message("note_off", note=note + args.transpose, time=0.05 + hold)],
         duration=total, sample_rate=SR, buffer_size=512, reset=False)
     plugin([], duration=1.5, sample_rate=SR, reset=False)   # let the tail die before the next note
+    return audio
+
+
+takes = {}
+for note in range(LOW, HIGH + 1):
+    # Keep a take only once two in a row come out equally loud: a note whose samples were still
+    # loading is quieter than it should be.
+    audio, before = record(note), -1.0
+    for _ in range(4):
+        peak = float(np.abs(audio).max())
+        if before > 0 and abs(peak - before) <= 0.1 * before:
+            break
+        before, audio = peak, record(note)
     level = np.abs(audio).max(axis=0)
     if level.max() == 0:
         sys.exit(f"note {note} rendered silent: is the plugin activated?")

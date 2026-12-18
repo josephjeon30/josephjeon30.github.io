@@ -77,6 +77,13 @@
     "group": "Tools"
   },
   {
+    "slug": "chord-notebook",
+    "title": "Chord notebook",
+    "summary": "A chord progression editor laid out like a Jupyter notebook. Movable chord blocks show their fingerings, and you can run a cell to hear it.",
+    "url": "chords/",
+    "group": "Tools"
+  },
+  {
     "slug": "pythia",
     "title": "Pythia",
     "summary": "A loop that comes up with forex trading strategies, backtests them, and only keeps the ones that survive a permutation test on data it never saw.",

@@ -32,6 +32,7 @@ export default defineConfig({
         clt: resolve(here, 'clt/index.html'),
         engine: resolve(here, 'engine/index.html'),
         nki2sfz: resolve(here, 'nki2sfz/index.html'),
+        chords: resolve(here, 'chords/index.html'),
         blog: resolve(here, 'blog/index.html'),
         post: resolve(here, 'blog/post.html'),
         write: resolve(here, 'write/index.html'),

@@ -247,6 +247,25 @@ function Stepper({ value, min, max, onChange, label }: { value: number; min: num
   )
 }
 
+/** The tempo box. Anything can be typed; the 40 to 220 limits apply when Enter is pressed or the box is left. */
+function TempoBox({ value, onChange }: { value: number; onChange: (tempo: number) => void }) {
+  const [text, setText] = useState(String(value))
+  useEffect(() => { setText(String(value)) }, [value])
+  const apply = () => {
+    const typed = Number(text)
+    const tempo = text.trim() && Number.isFinite(typed) ? Math.min(220, Math.max(40, Math.round(typed))) : value
+    setText(String(tempo))
+    if (tempo !== value) onChange(tempo)
+  }
+  return (
+    <input
+      type="text" inputMode="numeric" value={text} aria-label="Tempo in beats per minute" className={`${field} w-[4.5rem] font-mono text-[0.9rem]`}
+      onChange={(e) => setText(e.target.value)} onBlur={apply}
+      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); apply() } }}
+    />
+  )
+}
+
 /** A text cell: Markdown when it is left alone, a text box while it is being edited. */
 function TextBody({ cell, onChange }: { cell: TextCell; onChange: (text: string) => void }) {
   const [editing, setEditing] = useState(cell.text === '')
@@ -645,10 +664,7 @@ function Chords() {
         </GlassButton>
         <label className="flex items-center gap-2 text-[0.85rem] text-muted">
           Tempo
-          <input
-            type="number" min={40} max={220} value={nb.tempo} className={`${field} w-[4.5rem] font-mono text-[0.9rem]`}
-            onChange={(e) => setNb((n) => ({ ...n, tempo: Math.min(220, Math.max(40, Number(e.target.value) || 96)) }))}
-          />
+          <TempoBox value={nb.tempo} onChange={(tempo) => setNb((n) => ({ ...n, tempo }))} />
           bpm
         </label>
         <label className="flex items-center gap-2 text-[0.85rem] text-muted">

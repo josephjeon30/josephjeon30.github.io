@@ -90,7 +90,10 @@ export class Guitar {
       hall.buffer = room(this.ctx)
       this.wet = this.ctx.createGain()
       this.wet.gain.value = this.reverb
-      this.out.connect(hall).connect(this.wet).connect(limiter)
+      // Only the reverb is darkened: a low-pass takes the highs off the tail and leaves the strings bright.
+      const dark = this.ctx.createBiquadFilter()
+      dark.type = 'lowpass'; dark.frequency.value = 2800; dark.Q.value = 0.5
+      this.out.connect(hall).connect(dark).connect(this.wet).connect(limiter)
     }
     void this.ctx.resume()
     return this.ctx

@@ -43,9 +43,11 @@ interface CapoCell { id: string; type: 'capo'; fret: number }
 /**
  * How the chords in the cells after it are played: a grid of steps, one or more measures of
  * 4/4 long. `rows[string][step]` is 1 where that string is plucked (low E first), and
- * `strum[step]` is 'd' or 'u' where the whole chord is strummed down or up.
+ * `strum[step]` is 'd' or 'u' where the whole chord is strummed down or up. `splits` are the
+ * steps where the chord changes: with any, each chord below takes one stretch of the pattern
+ * instead of its own number of beats.
  */
-interface PatternCell { id: string; type: 'pattern'; on: boolean; measures: number; res: 8 | 16; strum: string[]; rows: number[][] }
+interface PatternCell { id: string; type: 'pattern'; on: boolean; measures: number; res: 8 | 16; strum: string[]; rows: number[][]; splits?: number[] }
 type Cell = ChordCell | TextCell | CapoCell | PatternCell
 interface Notebook { cells: Cell[]; tempo: number }
 
@@ -84,8 +86,36 @@ function resized(p: PatternCell, measures: number, res: 8 | 16): PatternCell {
     const from = i / scale
     return Number.isInteger(from) ? line[from % old] : empty
   })
-  return { ...p, measures, res, strum: at(p.strum, ''), rows: p.rows.map((r) => at(r, 0)) }
+  const splits = Array.from(new Set((p.splits ?? []).map((step) => Math.round(step * scale)))).filter((step) => step > 0 && step < measures * res)
+  return { ...p, measures, res, strum: at(p.strum, ''), rows: p.rows.map((r) => at(r, 0)), splits }
 }
+
+/** Where each chord's stretch of a pattern starts and ends, in steps: [0, ...splits, the end]. */
+const boundsOf = (p: PatternCell) => [0, ...(p.splits ?? []), p.measures * p.res]
+
+/** A pattern cut into `chords` stretches of about equal length, each starting on a beat. */
+function evenSplits(p: PatternCell, chords: number): number[] {
+  const total = p.measures * p.res, perBeat = p.res / 4
+  const splits = Array.from({ length: chords - 1 }, (_, k) => Math.round(((k + 1) * total) / chords / perBeat) * perBeat)
+  return Array.from(new Set(splits)).filter((step) => step > 0 && step < total)
+}
+
+/**
+ * The steps of a pattern that the chord at `index` of a cell plays: where it starts and how many.
+ * With dividers, chords take the stretches in turn. Without, each chord lasts its own beats and
+ * the pattern carries on from where the chord before it stopped.
+ */
+function stretchOf(p: PatternCell, blocks: Block[], index: number): { from: number; steps: number } {
+  const perBeat = p.res / 4
+  if (p.splits?.length) {
+    const bounds = boundsOf(p), k = index % (bounds.length - 1)
+    return { from: bounds[k], steps: bounds[k + 1] - bounds[k] }
+  }
+  return { from: blocks.slice(0, index).reduce((n, b) => n + b.beats, 0) * perBeat, steps: blocks[index].beats * perBeat }
+}
+
+/** How many beats a chord lasts where it sits: its own, or its stretch of the pattern above. */
+const beatsOf = (p: PatternCell | null | undefined, blocks: Block[], index: number) => (p ? stretchOf(p, blocks, index).steps / (p.res / 4) : blocks[index].beats)
 
 const patternCell = (): PatternCell => ({ id: newId(), type: 'pattern', on: true, ...fromPreset('Arpeggio', 1, 8) })
 
@@ -298,6 +328,25 @@ function PatternBody({ cell, onChange }: { cell: PatternCell; onChange: (cell: P
   const toggle = (string: number, step: number) => onChange({ ...cell, rows: cell.rows.map((r, s) => (s === string ? r.map((v, i) => (i === step ? (v ? 0 : 1) : v)) : r)) })
   const cycle = (step: number) => onChange({ ...cell, strum: cell.strum.map((v, i) => (i === step ? (v === '' ? 'd' : v === 'd' ? 'u' : '') : v)) })
   const steps = Array.from({ length: total }, (_, i) => i)
+
+  // Where things sit across the grid, in pixels: a 48 px label, then 24 px boxes 2 px apart,
+  // with 4 px more before each beat and 8 px before each measure (the classes in edge()).
+  const margin = (i: number) => (i % cell.res === 0 ? 8 : i % perBeat === 0 ? 4 : 0)
+  const left = (i: number) => 50 + i * 26 + steps.slice(0, i + 1).reduce((m, j) => m + margin(j), 0)
+  const boundary = (i: number) => (i >= total ? left(total - 1) + 25 : left(i) - margin(i) / 2 - 1)
+  const splits = cell.splits ?? [], bounds = boundsOf(cell)
+  const wrap = useRef<HTMLDivElement>(null)
+  /** Move divider `k` to the step boundary nearest the pointer, kept between its neighbours. */
+  const dragTo = (k: number, clientX: number) => {
+    const x = clientX - (wrap.current as HTMLDivElement).getBoundingClientRect().left
+    let best = bounds[k] + 1
+    for (let i = bounds[k] + 1; i < bounds[k + 2]; i++) if (Math.abs(boundary(i) - x) < Math.abs(boundary(best) - x)) best = i
+    if (best !== splits[k]) onChange({ ...cell, splits: splits.map((v, j) => (j === k ? best : v)) })
+  }
+  const nudge = (k: number, by: number) => {
+    const to = splits[k] + by
+    if (to > bounds[k] && to < bounds[k + 2]) onChange({ ...cell, splits: splits.map((v, j) => (j === k ? to : v)) })
+  }
   const box = 'size-6 shrink-0 cursor-pointer rounded-sm border text-[0.8rem] leading-none'
   return (
     <div className={cell.on ? '' : 'opacity-60'}>
@@ -323,10 +372,33 @@ function PatternBody({ cell, onChange }: { cell: PatternCell; onChange: (cell: P
             {Object.keys(PRESETS).map((name) => <option key={name} value={name}>{name}</option>)}
           </select>
         </label>
+        <label className="flex items-center gap-1.5 font-sans text-[0.85rem] text-muted">
+          Chords
+          <Stepper label="chords in the pattern" value={splits.length + 1} min={1} max={Math.min(4, cell.measures * 4)} onChange={(n) => onChange({ ...cell, splits: evenSplits(cell, n) })} />
+        </label>
         <button type="button" className={tool} aria-pressed={cell.on} onClick={() => onChange({ ...cell, on: !cell.on })}>{cell.on ? 'On' : 'Off'}</button>
       </div>
       <div className="mt-2.5 overflow-x-auto pb-1">
-        <div className="inline-grid gap-y-0.5 font-mono text-[0.75rem] text-dim">
+        <div ref={wrap} className="relative inline-grid gap-y-0.5 font-mono text-[0.75rem] text-dim">
+          {/* Which chord plays each stretch, and the lines between them. Drag a line to move the change. */}
+          {splits.length > 0 && (
+            <div className="relative h-4">
+              {bounds.slice(0, -1).map((step, k) => <span key={k} className="absolute top-0 text-[0.7rem] whitespace-nowrap text-sky" style={{ left: left(step) }}>chord {k + 1}</span>)}
+            </div>
+          )}
+          {splits.map((step, k) => (
+            <div
+              key={k} role="slider" tabIndex={0} aria-orientation="horizontal" aria-label={`Where chord ${k + 2} starts`}
+              aria-valuemin={bounds[k] + 1} aria-valuemax={bounds[k + 2] - 1} aria-valuenow={step}
+              className="group/split absolute top-0 bottom-0 z-[1] w-3 -translate-x-1/2 cursor-col-resize touch-none outline-none"
+              style={{ left: boundary(step) }}
+              onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); e.preventDefault() }}
+              onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) dragTo(k, e.clientX) }}
+              onKeyDown={(e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); nudge(k, e.key === 'ArrowLeft' ? -1 : 1) } }}
+            >
+              <div className="mx-auto h-full w-0.5 rounded bg-sky group-hover/split:w-1 group-focus-visible/split:w-1 group-active/split:w-1" />
+            </div>
+          ))}
           <div className="flex items-center gap-0.5">
             <span className="w-12 shrink-0" />
             {steps.map((i) => <span key={i} className={`w-6 shrink-0 text-center ${edge(i)} ${i % perBeat === 0 ? 'text-muted' : ''}`}>{count(i)}</span>)}
@@ -354,7 +426,7 @@ function PatternBody({ cell, onChange }: { cell: PatternCell; onChange: (cell: P
         </div>
       </div>
       <p className="mt-1.5 mb-0 text-[0.8rem] text-dim">
-        # {cell.on ? 'every chord below is played this way' : 'off: chords below go back to their own setting'}, until the next pattern cell. A plucked string the chord mutes moves to its lowest note if it is a bass string, and is skipped otherwise.
+        # {cell.on ? 'every chord below is played this way' : 'off: chords below go back to their own setting'}, until the next pattern cell.{splits.length ? ` Each chord takes one stretch between the blue lines, whatever its own beats say; drag a line to move the change.` : ''} A plucked string the chord mutes moves to its lowest note if it is a bass string, and is skipped otherwise.
       </p>
     </div>
   )
@@ -469,16 +541,16 @@ function Chords() {
     return b.beats * beat
   }, [g])
 
-  /** Schedule one chord block through a pattern, picking up at `from` beats into it. */
-  const schedulePattern = useCallback((b: Block, t: number, beat: number, capo: number, p: PatternCell, from: number) => {
+  /** Schedule one chord block through a pattern: `steps` steps of it, starting at step `from`. */
+  const schedulePattern = useCallback((b: Block, t: number, beat: number, capo: number, p: PatternCell, from: number, steps: number) => {
     g.mute(t)
     const frets = raise(b.frets, capo)
     const lowest = frets.findIndex((f) => f >= 0)
-    if (lowest < 0) return b.beats * beat
     const perBeat = p.res / 4, total = p.measures * p.res
-    for (let i = 0; i < b.beats * perBeat; i++) {
-      const step = (from * perBeat + i) % total, at = t + i * beat / perBeat
-      const level = i % perBeat === 0 ? 1 : 0.85
+    if (lowest < 0) return steps * beat / perBeat
+    for (let i = 0; i < steps; i++) {
+      const step = (from + i) % total, at = t + i * beat / perBeat
+      const level = step % perBeat === 0 ? 1 : 0.85
       if (p.strum[step] === 'd') g.strum(frets, at, { level })
       else if (p.strum[step] === 'u') g.strum(frets, at, { up: true, level: 0.75 * level, top: 4, spread: 0.012 })
       else {
@@ -487,7 +559,7 @@ function Chords() {
         for (const s of strings) g.pluck(s, frets[s], at, level)
       }
     }
-    return b.beats * beat
+    return steps * beat / perBeat
   }, [g])
 
   const run = useCallback(async (cellIds: string[]) => {
@@ -506,11 +578,12 @@ function Chords() {
         const cell = nbRef.current.cells.find((c) => c.id === id)
         if (!cell || cell.type !== 'chords') continue
         const pattern = patterns.get(id)
-        let beats = 0   // each cell starts the pattern from its first step
-        for (const b of cell.blocks) {
+        for (const [index, b] of cell.blocks.entries()) {
           const start = end
-          end += pattern ? schedulePattern(b, start, beat, capos.get(id) ?? 0, pattern, beats) : schedule(b, start, beat, capos.get(id) ?? 0)
-          beats += b.beats
+          if (pattern) {
+            const { from, steps } = stretchOf(pattern, cell.blocks, index)   // each cell starts the pattern from its first step
+            end += schedulePattern(b, start, beat, capos.get(id) ?? 0, pattern, from, steps)
+          } else end += schedule(b, start, beat, capos.get(id) ?? 0)
           spans.push({ block: b.id, cell: id, start, end })
         }
       }
@@ -731,12 +804,12 @@ function Chords() {
                               <div className={`mx-1 w-0.5 rounded ${before ? 'bg-sky' : 'bg-transparent'}`} />
                               <button
                                 type="button" draggable onDragStart={(e) => startDrag(e, { kind: 'block', id: b.id })} onDragEnd={endDrag}
-                                onClick={() => select(b)} aria-pressed={picked} aria-label={`${b.name}, ${b.beats} beats`}
+                                onClick={() => select(b)} aria-pressed={picked} aria-label={`${b.name}, ${beatsOf(patterns.get(cell.id), cell.blocks, bi)} beats`}
                                 className={`w-[104px] cursor-grab rounded-md border bg-well px-1.5 pt-1.5 pb-1 text-ink transition-colors active:cursor-grabbing ${on ? 'border-accent shadow-[0_0_0_2px_var(--color-accent)]' : picked ? 'border-sky' : 'border-rule hover:border-dim'}`}
                               >
                                 <span className="block truncate font-head text-[1.15rem] leading-tight font-semibold">{b.name || '?'}</span>
                                 <ChordBox frets={b.frets} root={rootOf(b.name, b.frets)} />
-                                <span className="block font-mono text-[0.7rem] text-dim">{b.frets.map((f) => (f < 0 ? 'x' : f > 9 ? `(${f})` : f)).join('')} · {b.beats}♩</span>
+                                <span className="block font-mono text-[0.7rem] text-dim">{b.frets.map((f) => (f < 0 ? 'x' : f > 9 ? `(${f})` : f)).join('')} · {beatsOf(patterns.get(cell.id), cell.blocks, bi)}♩</span>
                                 {(capos.get(cell.id) ?? 0) > 0 && parseChord(b.name) && <span className="block truncate text-[0.7rem] text-sky">sounds {transposeName(b.name, capos.get(cell.id) ?? 0)}</span>}
                               </button>
                               <div className={`mx-1 w-0.5 rounded ${after ? 'bg-sky' : 'bg-transparent'}`} />
@@ -759,7 +832,7 @@ function Chords() {
                       onCopy={() => { const copy = { ...sel.block, id: newId() }; setNb((n) => mapBlocks(n, (bs) => bs.flatMap((x) => (x.id === sel.block.id ? [x, copy] : [x])))); setSelected(copy.id) }}
                       onRemove={() => { setNb((n) => removeBlock(n, sel.block.id)); setSelected(null) }}
                       onHear={() => void preview(sel.block.frets, capoOf(sel.block.id))}
-                      capo={capoOf(sel.block.id)} patterned={!!patterns.get(cell.id)}
+                      capo={capoOf(sel.block.id)} patterned={!!patterns.get(cell.id)} split={!!patterns.get(cell.id)?.splits?.length}
                     />
                   )}
                 </div>
@@ -809,9 +882,11 @@ interface EditorProps {
   capo: number
   /** A pattern cell above decides how this chord is played. */
   patterned: boolean
+  /** That pattern has dividers, so it also decides how long this chord lasts. */
+  split: boolean
 }
 
-function Editor({ b, nameInput, canLeft, canRight, onName, onFrets, onVoicing, onPatch, onShift, onCopy, onRemove, onHear, capo, patterned }: EditorProps) {
+function Editor({ b, nameInput, canLeft, canRight, onName, onFrets, onVoicing, onPatch, onShift, onCopy, onRemove, onHear, capo, patterned, split }: EditorProps) {
   const chord = parseChord(b.name)
   const shapes = chord ? voicings(chord) : []
   const spelled = identify(b.frets)
@@ -827,7 +902,7 @@ function Editor({ b, nameInput, canLeft, canRight, onName, onFrets, onVoicing, o
             onChange={(e) => onName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) onHear() }}
           />
         ))}
-        {label('Beats', <Stepper label="beats" value={b.beats} min={1} max={8} onChange={(beats) => onPatch({ beats })} />)}
+        {label('Beats', split ? <span className="text-sky">the pattern's dividers</span> : <Stepper label="beats" value={b.beats} min={1} max={8} onChange={(beats) => onPatch({ beats })} />)}
         {label('Play as', (
           patterned
             ? <span className="text-sky">the pattern above</span>

@@ -4,7 +4,7 @@
 // each showing its fingering, that can be dragged to another place or another cell.
 // Running a cell plays it. A text cell holds a heading or a note. A capo cell sets the
 // capo for every chord cell below it, until the next capo cell. A pattern cell does the
-// same for how chords are played: a grid of which strings sound on which step. The sound comes from
+// same for how chords are played: which steps of the measure get a down or an up strum. The sound comes from
 // lib/chords/audio.ts and the chord names and shapes from lib/chords/theory.ts.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
@@ -41,13 +41,12 @@ interface TextCell { id: string; type: 'text'; text: string }
 /** Sets the capo for the cells after it, the way a notebook cell sets a variable. */
 interface CapoCell { id: string; type: 'capo'; fret: number }
 /**
- * How the chords in the cells after it are played: a grid of steps, one or more measures of
- * 4/4 long. `rows[string][step]` is 1 where that string is plucked (low E first), and
- * `strum[step]` is 'd' or 'u' where the whole chord is strummed down or up. `splits` are the
- * steps where the chord changes: with any, each chord below takes one stretch of the pattern
- * instead of its own number of beats.
+ * How the chords in the cells after it are strummed: a row of steps, one or more measures of
+ * 4/4 long. `strum[step]` is 'd' or 'u' where the chord is strummed down or up. `splits` are
+ * the steps where the chord changes: with any, each chord below takes one stretch of the
+ * pattern instead of its own number of beats.
  */
-interface PatternCell { id: string; type: 'pattern'; on: boolean; measures: number; res: 8 | 16; strum: string[]; rows: number[][]; splits?: number[] }
+interface PatternCell { id: string; type: 'pattern'; on: boolean; measures: number; res: 8 | 16; strum: string[]; splits?: number[] }
 type Cell = ChordCell | TextCell | CapoCell | PatternCell
 interface Notebook { cells: Cell[]; tempo: number }
 
@@ -59,24 +58,19 @@ const row = (names: string[], strum: Strum = 'once'): ChordCell => ({ id: newId(
 const note = (text: string): TextCell => ({ id: newId(), type: 'text', text })
 const capoCell = (fret = 2): CapoCell => ({ id: newId(), type: 'capo', fret })
 
-/** Named one-measure patterns in eighths: a strum letter or the strings plucked, per step. */
-const PRESETS: Record<string, (string | number[])[]> = {
-  'Arpeggio': [[0], [3], [4], [5], [0], [3], [4], [5]],
-  'Bass and pinch': [[0], [4, 5], [2], [4, 5], [0], [4, 5], [2], [4, 5]],
-  'Strum D DU UDU': ['d', [], 'd', 'u', [], 'u', 'd', 'u'],
-  'Empty': [[], [], [], [], [], [], [], []],
+/** Named one-measure strums in eighths: 'd' down, 'u' up, '-' nothing. */
+const PRESETS: Record<string, string> = {
+  'D DU UDU': 'd-du-udu',
+  'Down on each beat': 'd-d-d-d-',
+  'Down-up eighths': 'dududududu'.slice(0, 8),
+  'Empty': '--------',
 }
 
 /** A preset repeated to fill a pattern of the given length. */
-function fromPreset(name: string, measures: number, res: 8 | 16): Pick<PatternCell, 'measures' | 'res' | 'strum' | 'rows'> {
-  const preset = PRESETS[name], total = measures * res, every = res / 8
-  const strum = Array.from({ length: total }, () => ''), rows = Array.from({ length: 6 }, () => Array.from({ length: total }, () => 0))
-  for (let i = 0; i < total; i += every) {
-    const hit = preset[(i / every) % preset.length]
-    if (typeof hit === 'string') strum[i] = hit
-    else for (const string of hit) rows[string][i] = 1
-  }
-  return { measures, res, strum, rows }
+function fromPreset(name: string, measures: number, res: 8 | 16): Pick<PatternCell, 'measures' | 'res' | 'strum'> {
+  const preset = PRESETS[name], every = res / 8
+  const strum = Array.from({ length: measures * res }, (_, i) => (i % every ? '' : preset[(i / every) % preset.length].replace('-', '')))
+  return { measures, res, strum }
 }
 
 /** The same pattern at another length or step size: repeated to fill more measures, cut to fit fewer. */
@@ -87,7 +81,7 @@ function resized(p: PatternCell, measures: number, res: 8 | 16): PatternCell {
     return Number.isInteger(from) ? line[from % old] : empty
   })
   const splits = Array.from(new Set((p.splits ?? []).map((step) => Math.round(step * scale)))).filter((step) => step > 0 && step < measures * res)
-  return { ...p, measures, res, strum: at(p.strum, ''), rows: p.rows.map((r) => at(r, 0)), splits }
+  return { ...p, measures, res, strum: at(p.strum, ''), splits }
 }
 
 /** Where each chord's stretch of a pattern starts and ends, in steps: [0, ...splits, the end]. */
@@ -117,7 +111,7 @@ function stretchOf(p: PatternCell, blocks: Block[], index: number): { from: numb
 /** How many beats a chord lasts where it sits: its own, or its stretch of the pattern above. */
 const beatsOf = (p: PatternCell | null | undefined, blocks: Block[], index: number) => (p ? stretchOf(p, blocks, index).steps / (p.res / 4) : blocks[index].beats)
 
-const patternCell = (): PatternCell => ({ id: newId(), type: 'pattern', on: true, ...fromPreset('Arpeggio', 1, 8) })
+const patternCell = (): PatternCell => ({ id: newId(), type: 'pattern', on: true, ...fromPreset('D DU UDU', 1, 8) })
 
 /** The pattern in force at each cell: the last pattern cell above it, unless that one is switched off. */
 function patternsOf(cells: Cell[]): Map<string, PatternCell | null> {
@@ -136,7 +130,7 @@ function caposOf(cells: Cell[]): Map<string, number> {
 }
 
 /** A notebook as it is saved: without the run counters, which belong to one visit. */
-const plain = (nb: Notebook): Notebook => ({ tempo: nb.tempo, cells: nb.cells.map((c) => (c.type === 'chords' ? { id: c.id, type: c.type, blocks: c.blocks } : c)) })
+const plain = (nb: Notebook): Notebook => ({ tempo: nb.tempo, cells: nb.cells.map((c) => (c.type === 'chords' ? { id: c.id, type: c.type, blocks: c.blocks } : c.type === 'pattern' ? { ...c, rows: undefined } : c)) })
 const same = (a: Notebook, b: Notebook) => JSON.stringify(plain(a)) === JSON.stringify(plain(b))
 
 const BUILT_IN = publishedNotebook as unknown as Notebook
@@ -320,12 +314,11 @@ function TextBody({ cell, onChange }: { cell: TextCell; onChange: (text: string)
   )
 }
 
-/** A pattern cell: its length, and the grid of steps. Strings run high E at the top, as in tablature. */
+/** A pattern cell: its length, and the row of steps to strum on. */
 function PatternBody({ cell, onChange }: { cell: PatternCell; onChange: (cell: PatternCell) => void }) {
   const total = cell.measures * cell.res, perBeat = cell.res / 4
   const count = (i: number) => (i % perBeat === 0 ? String(((i / perBeat) % 4) + 1) : perBeat === 2 ? '&' : ['', 'e', '&', 'a'][i % 4])
   const edge = (i: number) => (i % cell.res === 0 ? 'ml-2' : i % perBeat === 0 ? 'ml-1' : '')
-  const toggle = (string: number, step: number) => onChange({ ...cell, rows: cell.rows.map((r, s) => (s === string ? r.map((v, i) => (i === step ? (v ? 0 : 1) : v)) : r)) })
   const cycle = (step: number) => onChange({ ...cell, strum: cell.strum.map((v, i) => (i === step ? (v === '' ? 'd' : v === 'd' ? 'u' : '') : v)) })
   const steps = Array.from({ length: total }, (_, i) => i)
 
@@ -412,21 +405,10 @@ function PatternBody({ cell, onChange }: { cell: PatternCell; onChange: (cell: P
               >{cell.strum[i] === 'd' ? '↓' : cell.strum[i] === 'u' ? '↑' : ''}</button>
             ))}
           </div>
-          {[5, 4, 3, 2, 1, 0].map((string) => (
-            <div key={string} className="flex items-center gap-0.5">
-              <span className="w-12 shrink-0">{STRING_NAMES[string]}</span>
-              {steps.map((i) => (
-                <button
-                  key={i} type="button" onClick={() => toggle(string, i)} aria-pressed={!!cell.rows[string][i]} aria-label={`${STRING_NAMES[string]} string, step ${i + 1}`}
-                  className={`${box} ${edge(i)} ${cell.strum[i] ? 'border-rule bg-rule/40' : cell.rows[string][i] ? 'border-ink bg-ink' : 'border-rule bg-well hover:border-dim'}`}
-                />
-              ))}
-            </div>
-          ))}
         </div>
       </div>
       <p className="mt-1.5 mb-0 text-[0.8rem] text-dim">
-        # {cell.on ? 'every chord below is played this way' : 'off: chords below go back to their own setting'}, until the next pattern cell.{splits.length ? ` Each chord takes one stretch between the blue lines, whatever its own beats say; drag a line to move the change.` : ''} A plucked string the chord mutes moves to its lowest note if it is a bass string, and is skipped otherwise.
+        # {cell.on ? 'every chord below is played this way' : 'off: chords below go back to their own setting'}, until the next pattern cell.{splits.length ? ` Each chord takes one stretch between the blue lines, whatever its own beats say; drag a line to move the change.` : ''} Click a step for a down strum, again for an up strum.
       </p>
     </div>
   )
@@ -545,19 +527,13 @@ function Chords() {
   const schedulePattern = useCallback((b: Block, t: number, beat: number, capo: number, p: PatternCell, from: number, steps: number) => {
     g.mute(t)
     const frets = raise(b.frets, capo)
-    const lowest = frets.findIndex((f) => f >= 0)
     const perBeat = p.res / 4, total = p.measures * p.res
-    if (lowest < 0) return steps * beat / perBeat
+    if (frets.every((f) => f < 0)) return steps * beat / perBeat
     for (let i = 0; i < steps; i++) {
       const step = (from + i) % total, at = t + i * beat / perBeat
       const level = step % perBeat === 0 ? 1 : 0.85
       if (p.strum[step] === 'd') g.strum(frets, at, { level })
       else if (p.strum[step] === 'u') g.strum(frets, at, { up: true, level: 0.75 * level, top: 4, spread: 0.012 })
-      else {
-        const strings = new Set<number>()
-        for (let s = 0; s < 6; s++) if (p.rows[s][step]) { if (frets[s] >= 0) strings.add(s); else if (s < lowest) strings.add(lowest) }
-        for (const s of strings) g.pluck(s, frets[s], at, level)
-      }
     }
     return steps * beat / perBeat
   }, [g])

@@ -3,7 +3,8 @@
 // A notebook is a column of cells. A chord cell is one phrase: a row of chord blocks,
 // each showing its fingering, that can be dragged to another place or another cell.
 // Running a cell plays it. A text cell holds a heading or a note. A capo cell sets the
-// capo for every chord cell below it, until the next capo cell. The sound comes from
+// capo for every chord cell below it, until the next capo cell. A pattern cell does the
+// same for how chords are played: a grid of which strings sound on which step. The sound comes from
 // lib/chords/audio.ts and the chord names and shapes from lib/chords/theory.ts.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
@@ -39,7 +40,13 @@ interface ChordCell { id: string; type: 'chords'; blocks: Block[]; count?: numbe
 interface TextCell { id: string; type: 'text'; text: string }
 /** Sets the capo for the cells after it, the way a notebook cell sets a variable. */
 interface CapoCell { id: string; type: 'capo'; fret: number }
-type Cell = ChordCell | TextCell | CapoCell
+/**
+ * How the chords in the cells after it are played: a grid of steps, one or more measures of
+ * 4/4 long. `rows[string][step]` is 1 where that string is plucked (low E first), and
+ * `strum[step]` is 'd' or 'u' where the whole chord is strummed down or up.
+ */
+interface PatternCell { id: string; type: 'pattern'; on: boolean; measures: number; res: 8 | 16; strum: string[]; rows: number[][] }
+type Cell = ChordCell | TextCell | CapoCell | PatternCell
 interface Notebook { cells: Cell[]; tempo: number }
 
 const newId = () => Math.random().toString(36).slice(2, 10)
@@ -49,6 +56,46 @@ const block = (name: string, beats = 4, strum: Strum = 'once'): Block => (
 const row = (names: string[], strum: Strum = 'once'): ChordCell => ({ id: newId(), type: 'chords', blocks: names.map((n) => block(n, 4, strum)) })
 const note = (text: string): TextCell => ({ id: newId(), type: 'text', text })
 const capoCell = (fret = 2): CapoCell => ({ id: newId(), type: 'capo', fret })
+
+/** Named one-measure patterns in eighths: a strum letter or the strings plucked, per step. */
+const PRESETS: Record<string, (string | number[])[]> = {
+  'Arpeggio': [[0], [3], [4], [5], [0], [3], [4], [5]],
+  'Bass and pinch': [[0], [4, 5], [2], [4, 5], [0], [4, 5], [2], [4, 5]],
+  'Strum D DU UDU': ['d', [], 'd', 'u', [], 'u', 'd', 'u'],
+  'Empty': [[], [], [], [], [], [], [], []],
+}
+
+/** A preset repeated to fill a pattern of the given length. */
+function fromPreset(name: string, measures: number, res: 8 | 16): Pick<PatternCell, 'measures' | 'res' | 'strum' | 'rows'> {
+  const preset = PRESETS[name], total = measures * res, every = res / 8
+  const strum = Array.from({ length: total }, () => ''), rows = Array.from({ length: 6 }, () => Array.from({ length: total }, () => 0))
+  for (let i = 0; i < total; i += every) {
+    const hit = preset[(i / every) % preset.length]
+    if (typeof hit === 'string') strum[i] = hit
+    else for (const string of hit) rows[string][i] = 1
+  }
+  return { measures, res, strum, rows }
+}
+
+/** The same pattern at another length or step size: repeated to fill more measures, cut to fit fewer. */
+function resized(p: PatternCell, measures: number, res: 8 | 16): PatternCell {
+  const old = p.measures * p.res, scale = res / p.res
+  const at = <V,>(line: V[], empty: V) => Array.from({ length: measures * res }, (_, i) => {
+    const from = i / scale
+    return Number.isInteger(from) ? line[from % old] : empty
+  })
+  return { ...p, measures, res, strum: at(p.strum, ''), rows: p.rows.map((r) => at(r, 0)) }
+}
+
+const patternCell = (): PatternCell => ({ id: newId(), type: 'pattern', on: true, ...fromPreset('Arpeggio', 1, 8) })
+
+/** The pattern in force at each cell: the last pattern cell above it, unless that one is switched off. */
+function patternsOf(cells: Cell[]): Map<string, PatternCell | null> {
+  const at = new Map<string, PatternCell | null>()
+  let pattern: PatternCell | null = null
+  for (const c of cells) { if (c.type === 'pattern') pattern = c.on ? c : null; at.set(c.id, pattern) }
+  return at
+}
 
 /** The capo in force at each cell: the last capo cell above it, or none. */
 function caposOf(cells: Cell[]): Map<string, number> {
@@ -224,6 +271,76 @@ function TextBody({ cell, onChange }: { cell: TextCell; onChange: (text: string)
   )
 }
 
+/** A pattern cell: its length, and the grid of steps. Strings run high E at the top, as in tablature. */
+function PatternBody({ cell, onChange }: { cell: PatternCell; onChange: (cell: PatternCell) => void }) {
+  const total = cell.measures * cell.res, perBeat = cell.res / 4
+  const count = (i: number) => (i % perBeat === 0 ? String(((i / perBeat) % 4) + 1) : perBeat === 2 ? '&' : ['', 'e', '&', 'a'][i % 4])
+  const edge = (i: number) => (i % cell.res === 0 ? 'ml-2' : i % perBeat === 0 ? 'ml-1' : '')
+  const toggle = (string: number, step: number) => onChange({ ...cell, rows: cell.rows.map((r, s) => (s === string ? r.map((v, i) => (i === step ? (v ? 0 : 1) : v)) : r)) })
+  const cycle = (step: number) => onChange({ ...cell, strum: cell.strum.map((v, i) => (i === step ? (v === '' ? 'd' : v === 'd' ? 'u' : '') : v)) })
+  const steps = Array.from({ length: total }, (_, i) => i)
+  const box = 'size-6 shrink-0 cursor-pointer rounded-sm border text-[0.8rem] leading-none'
+  return (
+    <div className={cell.on ? '' : 'opacity-60'}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-[0.95rem]">
+        <span><span className="text-sky">pattern</span> =</span>
+        <label className="flex items-center gap-1.5 font-sans text-[0.85rem] text-muted">
+          Spans
+          <select className={`${field} text-[0.85rem]`} value={cell.measures} onChange={(e) => onChange(resized(cell, Number(e.target.value), cell.res))}>
+            {[1, 2, 4].map((m) => <option key={m} value={m}>{m === 1 ? 'one measure' : m === 2 ? 'two measures' : 'four measures'}</option>)}
+          </select>
+        </label>
+        <label className="flex items-center gap-1.5 font-sans text-[0.85rem] text-muted">
+          Steps
+          <select className={`${field} text-[0.85rem]`} value={cell.res} onChange={(e) => onChange(resized(cell, cell.measures, Number(e.target.value) as 8 | 16))}>
+            <option value={8}>eighth notes</option>
+            <option value={16}>sixteenth notes</option>
+          </select>
+        </label>
+        <label className="flex items-center gap-1.5 font-sans text-[0.85rem] text-muted">
+          Fill with
+          <select className={`${field} text-[0.85rem]`} value="" onChange={(e) => { if (e.target.value) onChange({ ...cell, ...fromPreset(e.target.value, cell.measures, cell.res) }) }}>
+            <option value="">choose…</option>
+            {Object.keys(PRESETS).map((name) => <option key={name} value={name}>{name}</option>)}
+          </select>
+        </label>
+        <button type="button" className={tool} aria-pressed={cell.on} onClick={() => onChange({ ...cell, on: !cell.on })}>{cell.on ? 'On' : 'Off'}</button>
+      </div>
+      <div className="mt-2.5 overflow-x-auto pb-1">
+        <div className="inline-grid gap-y-0.5 font-mono text-[0.75rem] text-dim">
+          <div className="flex items-center gap-0.5">
+            <span className="w-12 shrink-0" />
+            {steps.map((i) => <span key={i} className={`w-6 shrink-0 text-center ${edge(i)} ${i % perBeat === 0 ? 'text-muted' : ''}`}>{count(i)}</span>)}
+          </div>
+          <div className="flex items-center gap-0.5">
+            <span className="w-12 shrink-0">strum</span>
+            {steps.map((i) => (
+              <button
+                key={i} type="button" onClick={() => cycle(i)} aria-label={`Step ${i + 1}: ${cell.strum[i] === 'd' ? 'strum down' : cell.strum[i] === 'u' ? 'strum up' : 'no strum'}`}
+                className={`${box} ${edge(i)} ${cell.strum[i] ? 'border-accent bg-accent text-on-accent' : 'border-rule bg-transparent text-dim hover:border-dim'}`}
+              >{cell.strum[i] === 'd' ? '↓' : cell.strum[i] === 'u' ? '↑' : ''}</button>
+            ))}
+          </div>
+          {[5, 4, 3, 2, 1, 0].map((string) => (
+            <div key={string} className="flex items-center gap-0.5">
+              <span className="w-12 shrink-0">{STRING_NAMES[string]}</span>
+              {steps.map((i) => (
+                <button
+                  key={i} type="button" onClick={() => toggle(string, i)} aria-pressed={!!cell.rows[string][i]} aria-label={`${STRING_NAMES[string]} string, step ${i + 1}`}
+                  className={`${box} ${edge(i)} ${cell.strum[i] ? 'border-rule bg-rule/40' : cell.rows[string][i] ? 'border-ink bg-ink' : 'border-rule bg-well hover:border-dim'}`}
+                />
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+      <p className="mt-1.5 mb-0 text-[0.8rem] text-dim">
+        # {cell.on ? 'every chord below is played this way' : 'off: chords below go back to their own setting'}, until the next pattern cell. A plucked string the chord mutes moves to its lowest note if it is a bass string, and is skipped otherwise.
+      </p>
+    </div>
+  )
+}
+
 // ---------- the page ----------
 
 type Drag = { kind: 'block' | 'cell'; id: string }
@@ -333,6 +450,27 @@ function Chords() {
     return b.beats * beat
   }, [g])
 
+  /** Schedule one chord block through a pattern, picking up at `from` beats into it. */
+  const schedulePattern = useCallback((b: Block, t: number, beat: number, capo: number, p: PatternCell, from: number) => {
+    g.mute(t)
+    const frets = raise(b.frets, capo)
+    const lowest = frets.findIndex((f) => f >= 0)
+    if (lowest < 0) return b.beats * beat
+    const perBeat = p.res / 4, total = p.measures * p.res
+    for (let i = 0; i < b.beats * perBeat; i++) {
+      const step = (from * perBeat + i) % total, at = t + i * beat / perBeat
+      const level = i % perBeat === 0 ? 1 : 0.85
+      if (p.strum[step] === 'd') g.strum(frets, at, { level })
+      else if (p.strum[step] === 'u') g.strum(frets, at, { up: true, level: 0.75 * level, top: 4, spread: 0.012 })
+      else {
+        const strings = new Set<number>()
+        for (let s = 0; s < 6; s++) if (p.rows[s][step]) { if (frets[s] >= 0) strings.add(s); else if (s < lowest) strings.add(lowest) }
+        for (const s of strings) g.pluck(s, frets[s], at, level)
+      }
+    }
+    return b.beats * beat
+  }, [g])
+
   const run = useCallback(async (cellIds: string[]) => {
     stop()
     const ids = cellIds.filter((id) => nbRef.current.cells.some((c) => c.id === id && c.type === 'chords' && c.blocks.length))
@@ -344,13 +482,16 @@ function Chords() {
     let end = g.now() + 0.1
     const pass = () => {
       const beat = 60 / nbRef.current.tempo
-      const capos = caposOf(nbRef.current.cells)
+      const capos = caposOf(nbRef.current.cells), patterns = patternsOf(nbRef.current.cells)
       for (const id of ids) {
         const cell = nbRef.current.cells.find((c) => c.id === id)
         if (!cell || cell.type !== 'chords') continue
+        const pattern = patterns.get(id)
+        let beats = 0   // each cell starts the pattern from its first step
         for (const b of cell.blocks) {
           const start = end
-          end += schedule(b, start, beat, capos.get(id) ?? 0)
+          end += pattern ? schedulePattern(b, start, beat, capos.get(id) ?? 0, pattern, beats) : schedule(b, start, beat, capos.get(id) ?? 0)
+          beats += b.beats
           spans.push({ block: b.id, cell: id, start, end })
         }
       }
@@ -368,7 +509,7 @@ function Chords() {
         if (end === before && now >= end) stop(false)   // nothing more to play: let the last chord ring
       }
     }, 30)
-  }, [g, schedule, stop, wake])
+  }, [g, schedule, schedulePattern, stop, wake])
 
   const chordCells = nb.cells.filter((c): c is ChordCell => c.type === 'chords')
   const runAll = () => run(chordCells.map((c) => c.id))
@@ -386,6 +527,7 @@ function Chords() {
 
   const sel = findBlock(nb, selected)
   const capos = useMemo(() => caposOf(nb.cells), [nb.cells])
+  const patterns = useMemo(() => patternsOf(nb.cells), [nb.cells])
   const capoOf = (blockId: string) => capos.get(findBlock(nb, blockId)?.cell.id ?? '') ?? 0
   // Clicking the selected block again closes its editor.
   const select = (b: Block) => { if (selected === b.id) { setSelected(null); return } setSelected(b.id); void preview(b.frets, capoOf(b.id)) }
@@ -519,6 +661,7 @@ function Chords() {
           <button type="button" className={tool} onClick={() => addCell(row(['C']))}>+ Chords</button>
           <button type="button" className={tool} onClick={() => addCell(note(''))}>+ Text</button>
           <button type="button" className={tool} onClick={() => addCell(capoCell())}>+ Capo</button>
+          <button type="button" className={tool} onClick={() => addCell(patternCell())}>+ Pattern</button>
           <button type="button" className={tool} onClick={() => { if (confirm('Throw away your changes and go back to the saved notebook?')) { stop(); setSelected(null); setNb(published) } }}>Reset</button>
         </span>
         <span className="basis-full text-[0.8rem] text-dim">{hint}</span>
@@ -541,6 +684,7 @@ function Chords() {
                         {isPlaying ? '■' : '▶'}
                       </button>
                       {(capos.get(cell.id) ?? 0) > 0 && <span className="text-sky" title="Set by the capo cell above">capo {capos.get(cell.id)}</span>}
+                      {patterns.get(cell.id) && <span className="text-sky" title="Played with the pattern cell above">pattern</span>}
                     </>
                   ) : <span>{cell.type}</span>}
                   <span
@@ -556,6 +700,8 @@ function Chords() {
                       <Stepper label="capo fret" value={cell.fret} min={0} max={9} onChange={(fret) => setNb((n) => ({ ...n, cells: n.cells.map((c) => (c.id === cell.id ? { ...cell, fret } : c)) }))} />
                       <span className="text-[0.8rem] text-dim"># {cell.fret ? `every chord below sounds ${cell.fret} fret${cell.fret === 1 ? '' : 's'} higher` : 'no capo from here on'}, until the next capo cell</span>
                     </div>
+                  ) : cell.type === 'pattern' ? (
+                    <PatternBody cell={cell} onChange={(next) => setNb((n) => ({ ...n, cells: n.cells.map((c) => (c.id === cell.id ? next : c)) }))} />
                   ) : cell.type === 'text'
                     ? <TextBody cell={cell} onChange={(text) => setNb((n) => ({ ...n, cells: n.cells.map((c) => (c.id === cell.id ? { ...cell, text } : c)) }))} />
                     : (
@@ -597,7 +743,7 @@ function Chords() {
                       onCopy={() => { const copy = { ...sel.block, id: newId() }; setNb((n) => mapBlocks(n, (bs) => bs.flatMap((x) => (x.id === sel.block.id ? [x, copy] : [x])))); setSelected(copy.id) }}
                       onRemove={() => { setNb((n) => removeBlock(n, sel.block.id)); setSelected(null) }}
                       onHear={() => void preview(sel.block.frets, capoOf(sel.block.id))}
-                      capo={capoOf(sel.block.id)}
+                      capo={capoOf(sel.block.id)} patterned={!!patterns.get(cell.id)}
                     />
                   )}
                 </div>
@@ -610,6 +756,7 @@ function Chords() {
                 <button type="button" className={tool} onClick={() => addCell(row(['C']), cell.id)}>+ Chords below</button>
                 <button type="button" className={tool} onClick={() => addCell(note(''), cell.id)}>+ Text below</button>
                 <button type="button" className={tool} onClick={() => addCell(capoCell(), cell.id)}>+ Capo below</button>
+                <button type="button" className={tool} onClick={() => addCell(patternCell(), cell.id)}>+ Pattern below</button>
                 <button type="button" className={tool} onClick={() => { if (playing?.cell === cell.id) stop(); setNb((n) => ({ ...n, cells: n.cells.filter((c) => c.id !== cell.id) })) }} aria-label="Delete cell">Delete</button>
               </div>
               {ci === nb.cells.length - 1 && bar(drop?.kind === 'cell' && drop.index === nb.cells.length)}
@@ -644,9 +791,11 @@ interface EditorProps {
   onRemove: () => void
   onHear: () => void
   capo: number
+  /** A pattern cell above decides how this chord is played. */
+  patterned: boolean
 }
 
-function Editor({ b, nameInput, canLeft, canRight, onName, onFrets, onVoicing, onPatch, onShift, onCopy, onRemove, onHear, capo }: EditorProps) {
+function Editor({ b, nameInput, canLeft, canRight, onName, onFrets, onVoicing, onPatch, onShift, onCopy, onRemove, onHear, capo, patterned }: EditorProps) {
   const chord = parseChord(b.name)
   const shapes = chord ? voicings(chord) : []
   const spelled = identify(b.frets)
@@ -664,9 +813,13 @@ function Editor({ b, nameInput, canLeft, canRight, onName, onFrets, onVoicing, o
         ))}
         {label('Beats', <Stepper label="beats" value={b.beats} min={1} max={8} onChange={(beats) => onPatch({ beats })} />)}
         {label('Play as', (
-          <select className={`${field} text-[0.85rem]`} value={b.strum} onChange={(e) => onPatch({ strum: e.target.value as Strum })}>
-            {STRUMS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-          </select>
+          patterned
+            ? <span className="text-sky">the pattern above</span>
+            : (
+              <select className={`${field} text-[0.85rem]`} value={b.strum} onChange={(e) => onPatch({ strum: e.target.value as Strum })}>
+                {STRUMS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+              </select>
+            )
         ))}
         <span className="ml-auto flex gap-1.5">
           <button type="button" className={tool} onClick={onHear}>Hear</button>

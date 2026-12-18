@@ -63,6 +63,18 @@ export function parseChord(text: string): Chord | null {
 
 export const chordName = (c: Chord) => NAMES[c.root] + QUALITIES[c.quality].suffix
 
+/** A chord name moved up by semitones: "Am7/G" up 2 is "Bm7/A". Returned unchanged when it is not understood. */
+export function transposeName(name: string, semitones: number): string {
+  if (!parseChord(name)) return name
+  return name.trim().replace(/(^|\/)([A-Ga-g])([#♯b♭]?)/g, (_, lead: string, letter: string, acc: string) => {
+    const pitch = LETTERS[letter.toUpperCase()] + (acc === '#' || acc === '♯' ? 1 : acc ? -1 : 0)
+    return lead + NAMES[(((pitch + semitones) % 12) + 12) % 12]
+  })
+}
+
+/** A fingering with a capo on: every string that sounds is raised by the capo's fret. */
+export const raise = (frets: Frets, capo: number) => frets.map((f) => (f < 0 ? f : f + capo)) as Frets
+
 // ---------- fingerings ----------
 
 const X = -1

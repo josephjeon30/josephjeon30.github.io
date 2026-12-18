@@ -2,7 +2,8 @@
 //
 // A notebook is a column of cells. A chord cell is one phrase: a row of chord blocks,
 // each showing its fingering, that can be dragged to another place or another cell.
-// Running a cell plays it. A text cell holds a heading or a note. The sound comes from
+// Running a cell plays it. A text cell holds a heading or a note. A capo cell sets the
+// capo for every chord cell below it, until the next capo cell. The sound comes from
 // lib/chords/audio.ts and the chord names and shapes from lib/chords/theory.ts.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
@@ -10,7 +11,7 @@ import { marked } from 'marked'
 
 import { GlassButton } from '@/components/liquid-glass'
 import { Guitar, type SoundSet } from '@/lib/chords/audio'
-import { STRING_NAMES, fingering, identify, noteName, notesOf, parseChord, rootOf, voicings, type Frets } from '@/lib/chords/theory'
+import { STRING_NAMES, fingering, identify, noteName, notesOf, parseChord, raise, rootOf, transposeName, voicings, type Frets } from '@/lib/chords/theory'
 import { T } from '@/site/content'
 import { usePageAction } from '@/site/EditBar'
 import { commitFiles } from '@/site/github'
@@ -36,7 +37,9 @@ const STRUMS: { value: Strum; label: string }[] = [
 interface Block { id: string; name: string; frets: Frets; beats: number; strum: Strum }
 interface ChordCell { id: string; type: 'chords'; blocks: Block[]; count?: number }
 interface TextCell { id: string; type: 'text'; text: string }
-type Cell = ChordCell | TextCell
+/** Sets the capo for the cells after it, the way a notebook cell sets a variable. */
+interface CapoCell { id: string; type: 'capo'; fret: number }
+type Cell = ChordCell | TextCell | CapoCell
 interface Notebook { cells: Cell[]; tempo: number }
 
 const newId = () => Math.random().toString(36).slice(2, 10)
@@ -45,6 +48,15 @@ const block = (name: string, beats = 4, strum: Strum = 'once'): Block => (
 )
 const row = (names: string[], strum: Strum = 'once'): ChordCell => ({ id: newId(), type: 'chords', blocks: names.map((n) => block(n, 4, strum)) })
 const note = (text: string): TextCell => ({ id: newId(), type: 'text', text })
+const capoCell = (fret = 2): CapoCell => ({ id: newId(), type: 'capo', fret })
+
+/** The capo in force at each cell: the last capo cell above it, or none. */
+function caposOf(cells: Cell[]): Map<string, number> {
+  const at = new Map<string, number>()
+  let capo = 0
+  for (const c of cells) { if (c.type === 'capo') capo = c.fret; at.set(c.id, capo) }
+  return at
+}
 
 /** A notebook as it is saved: without the run counters, which belong to one visit. */
 const plain = (nb: Notebook): Notebook => ({ tempo: nb.tempo, cells: nb.cells.map((c) => (c.type === 'chords' ? { id: c.id, type: c.type, blocks: c.blocks } : c)) })
@@ -284,7 +296,7 @@ function Chords() {
     try { localStorage.setItem(SOUND, id) } catch { /* private mode */ }
     setSound(id)
     await wake(id)
-    if (!running) { const t = g.now() + 0.02; g.mute(t); g.strum(sel?.block.frets ?? [-1, 3, 2, 0, 1, 0], t, { spread: 0.03 }) }
+    if (!running) { const t = g.now() + 0.02; g.mute(t); g.strum(sel ? raise(sel.block.frets, capoOf(sel.block.id)) : [-1, 3, 2, 0, 1, 0], t, { spread: 0.03 }) }
   }
 
   // ----- playing -----
@@ -297,16 +309,17 @@ function Chords() {
   useEffect(() => () => { clearInterval(timer.current); g.stopAll() }, [g])
 
   /** Schedule one chord block starting at `t`. Returns how long it lasts. */
-  const schedule = useCallback((b: Block, t: number, beat: number) => {
+  const schedule = useCallback((b: Block, t: number, beat: number, capo: number) => {
+    const frets = raise(b.frets, capo)
     g.mute(t)
-    const sounding = b.frets.map((f, s) => (f < 0 ? -1 : s)).filter((s) => s >= 0)
+    const sounding = frets.map((f, s) => (f < 0 ? -1 : s)).filter((s) => s >= 0)
     if (!sounding.length) return b.beats * beat
-    if (b.strum === 'once') g.strum(b.frets, t, { spread: 0.022 })
-    else if (b.strum === 'beat') for (let i = 0; i < b.beats; i++) g.strum(b.frets, t + i * beat, { level: i ? 0.8 : 1 })
+    if (b.strum === 'once') g.strum(frets, t, { spread: 0.022 })
+    else if (b.strum === 'beat') for (let i = 0; i < b.beats; i++) g.strum(frets, t + i * beat, { level: i ? 0.8 : 1 })
     else if (b.strum === 'eighths') {
       for (let i = 0; i < b.beats * 2; i++) {
-        if (i % 2) g.strum(b.frets, t + i * beat / 2, { up: true, level: 0.65, top: 4, spread: 0.012 })
-        else g.strum(b.frets, t + i * beat / 2, { level: i ? 0.85 : 1 })
+        if (i % 2) g.strum(frets, t + i * beat / 2, { up: true, level: 0.65, top: 4, spread: 0.012 })
+        else g.strum(frets, t + i * beat / 2, { level: i ? 0.85 : 1 })
       }
     } else {
       // Bass note, then up and back down through the highest strings.
@@ -314,7 +327,7 @@ function Chords() {
       const order = upper.length ? [sounding[0], ...upper, ...upper.slice(1, -1).reverse()] : sounding
       for (let i = 0; i < b.beats * 2; i++) {
         const s = order[i % order.length]
-        g.pluck(s, b.frets[s], t + i * beat / 2, i % order.length ? 0.85 : 1)
+        g.pluck(s, frets[s], t + i * beat / 2, i % order.length ? 0.85 : 1)
       }
     }
     return b.beats * beat
@@ -331,12 +344,13 @@ function Chords() {
     let end = g.now() + 0.1
     const pass = () => {
       const beat = 60 / nbRef.current.tempo
+      const capos = caposOf(nbRef.current.cells)
       for (const id of ids) {
         const cell = nbRef.current.cells.find((c) => c.id === id)
         if (!cell || cell.type !== 'chords') continue
         for (const b of cell.blocks) {
           const start = end
-          end += schedule(b, start, beat)
+          end += schedule(b, start, beat, capos.get(id) ?? 0)
           spans.push({ block: b.id, cell: id, start, end })
         }
       }
@@ -359,8 +373,9 @@ function Chords() {
   const chordCells = nb.cells.filter((c): c is ChordCell => c.type === 'chords')
   const runAll = () => run(chordCells.map((c) => c.id))
 
-  const preview = useCallback(async (frets: Frets, string?: number) => {
+  const preview = useCallback(async (shape: Frets, capo: number, string?: number) => {
     if (running) return
+    const frets = raise(shape, capo)
     await wake()
     const t = g.now() + 0.02
     if (string === undefined) { g.mute(t); g.strum(frets, t, { spread: 0.03 }) }
@@ -370,17 +385,19 @@ function Chords() {
   // ----- editing -----
 
   const sel = findBlock(nb, selected)
+  const capos = useMemo(() => caposOf(nb.cells), [nb.cells])
+  const capoOf = (blockId: string) => capos.get(findBlock(nb, blockId)?.cell.id ?? '') ?? 0
   // Clicking the selected block again closes its editor.
-  const select = (b: Block) => { if (selected === b.id) { setSelected(null); return } setSelected(b.id); void preview(b.frets) }
+  const select = (b: Block) => { if (selected === b.id) { setSelected(null); return } setSelected(b.id); void preview(b.frets, capoOf(b.id)) }
 
   const rename = (id: string, name: string) => {
     const frets = fingering(name)
     setNb((n) => patchBlock(n, id, frets ? { name, frets } : { name }))
-    if (frets) void preview(frets)
+    if (frets) void preview(frets, capoOf(id))
   }
   const refret = (b: Block, frets: Frets, string: number) => {
     setNb((n) => patchBlock(n, b.id, { frets, name: identify(frets) ?? b.name }))
-    void preview(frets, frets[string] >= 0 ? string : undefined)
+    void preview(frets, capoOf(b.id), frets[string] >= 0 ? string : undefined)
   }
   const addBlock = (cell: ChordCell) => {
     const last = cell.blocks[cell.blocks.length - 1]
@@ -501,6 +518,7 @@ function Chords() {
         <span className="ml-auto flex gap-2">
           <button type="button" className={tool} onClick={() => addCell(row(['C']))}>+ Chords</button>
           <button type="button" className={tool} onClick={() => addCell(note(''))}>+ Text</button>
+          <button type="button" className={tool} onClick={() => addCell(capoCell())}>+ Capo</button>
           <button type="button" className={tool} onClick={() => { if (confirm('Throw away your changes and go back to the saved notebook?')) { stop(); setSelected(null); setNb(published) } }}>Reset</button>
         </span>
         <span className="basis-full text-[0.8rem] text-dim">{hint}</span>
@@ -522,8 +540,9 @@ function Chords() {
                       <button type="button" className={tool} onClick={() => (isPlaying ? stop() : void run([cell.id]))} aria-label={isPlaying ? 'Stop' : 'Run this cell'}>
                         {isPlaying ? '■' : '▶'}
                       </button>
+                      {(capos.get(cell.id) ?? 0) > 0 && <span className="text-sky" title="Set by the capo cell above">capo {capos.get(cell.id)}</span>}
                     </>
-                  ) : <span>text</span>}
+                  ) : <span>{cell.type}</span>}
                   <span
                     draggable onDragStart={(e) => startDrag(e, { kind: 'cell', id: cell.id })} onDragEnd={endDrag}
                     title="Drag to move this cell" className="cursor-grab px-1 text-[1rem] leading-none opacity-0 group-hover/cell:opacity-100"
@@ -531,7 +550,13 @@ function Chords() {
                 </div>
 
                 <div className="min-w-0">
-                  {cell.type === 'text'
+                  {cell.type === 'capo' ? (
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[0.95rem]">
+                      <span><span className="text-sky">capo</span> =</span>
+                      <Stepper label="capo fret" value={cell.fret} min={0} max={9} onChange={(fret) => setNb((n) => ({ ...n, cells: n.cells.map((c) => (c.id === cell.id ? { ...cell, fret } : c)) }))} />
+                      <span className="text-[0.8rem] text-dim"># {cell.fret ? `every chord below sounds ${cell.fret} fret${cell.fret === 1 ? '' : 's'} higher` : 'no capo from here on'}, until the next capo cell</span>
+                    </div>
+                  ) : cell.type === 'text'
                     ? <TextBody cell={cell} onChange={(text) => setNb((n) => ({ ...n, cells: n.cells.map((c) => (c.id === cell.id ? { ...cell, text } : c)) }))} />
                     : (
                       <div className="flex flex-wrap items-stretch gap-y-3">
@@ -550,6 +575,7 @@ function Chords() {
                                 <span className="block truncate font-head text-[1.15rem] leading-tight font-semibold">{b.name || '?'}</span>
                                 <ChordBox frets={b.frets} root={rootOf(b.name, b.frets)} />
                                 <span className="block font-mono text-[0.7rem] text-dim">{b.frets.map((f) => (f < 0 ? 'x' : f > 9 ? `(${f})` : f)).join('')} · {b.beats}♩</span>
+                                {(capos.get(cell.id) ?? 0) > 0 && parseChord(b.name) && <span className="block truncate text-[0.7rem] text-sky">sounds {transposeName(b.name, capos.get(cell.id) ?? 0)}</span>}
                               </button>
                               <div className={`mx-1 w-0.5 rounded ${after ? 'bg-sky' : 'bg-transparent'}`} />
                             </div>
@@ -565,12 +591,13 @@ function Chords() {
                       key={sel.block.id} b={sel.block} nameInput={nameInput} canLeft={sel.index > 0} canRight={sel.index < cell.blocks.length - 1}
                       onName={(name) => rename(sel.block.id, name)}
                       onFrets={(frets, s) => refret(sel.block, frets, s)}
-                      onVoicing={(frets) => { setNb((n) => patchBlock(n, sel.block.id, { frets })); void preview(frets) }}
+                      onVoicing={(frets) => { setNb((n) => patchBlock(n, sel.block.id, { frets })); void preview(frets, capoOf(sel.block.id)) }}
                       onPatch={(patch) => setNb((n) => patchBlock(n, sel.block.id, patch))}
                       onShift={shift}
                       onCopy={() => { const copy = { ...sel.block, id: newId() }; setNb((n) => mapBlocks(n, (bs) => bs.flatMap((x) => (x.id === sel.block.id ? [x, copy] : [x])))); setSelected(copy.id) }}
                       onRemove={() => { setNb((n) => removeBlock(n, sel.block.id)); setSelected(null) }}
-                      onHear={() => void preview(sel.block.frets)}
+                      onHear={() => void preview(sel.block.frets, capoOf(sel.block.id))}
+                      capo={capoOf(sel.block.id)}
                     />
                   )}
                 </div>
@@ -582,6 +609,7 @@ function Chords() {
                 <button type="button" className={tool} disabled={ci === nb.cells.length - 1} onClick={() => setNb((n) => moveCell(n, cell.id, ci + 2))} aria-label="Move cell down">↓</button>
                 <button type="button" className={tool} onClick={() => addCell(row(['C']), cell.id)}>+ Chords below</button>
                 <button type="button" className={tool} onClick={() => addCell(note(''), cell.id)}>+ Text below</button>
+                <button type="button" className={tool} onClick={() => addCell(capoCell(), cell.id)}>+ Capo below</button>
                 <button type="button" className={tool} onClick={() => { if (playing?.cell === cell.id) stop(); setNb((n) => ({ ...n, cells: n.cells.filter((c) => c.id !== cell.id) })) }} aria-label="Delete cell">Delete</button>
               </div>
               {ci === nb.cells.length - 1 && bar(drop?.kind === 'cell' && drop.index === nb.cells.length)}
@@ -615,13 +643,14 @@ interface EditorProps {
   onCopy: () => void
   onRemove: () => void
   onHear: () => void
+  capo: number
 }
 
-function Editor({ b, nameInput, canLeft, canRight, onName, onFrets, onVoicing, onPatch, onShift, onCopy, onRemove, onHear }: EditorProps) {
+function Editor({ b, nameInput, canLeft, canRight, onName, onFrets, onVoicing, onPatch, onShift, onCopy, onRemove, onHear, capo }: EditorProps) {
   const chord = parseChord(b.name)
   const shapes = chord ? voicings(chord) : []
   const spelled = identify(b.frets)
-  const tones = notesOf(b.frets).filter((n) => n >= 0).map(noteName)
+  const tones = notesOf(raise(b.frets, capo)).filter((n) => n >= 0).map(noteName)
   const label = (text: string, child: ReactNode) => <label className="flex items-center gap-2 text-[0.85rem] text-muted">{text}{child}</label>
   return (
     <div className="mt-3 rounded-md border border-rule bg-page/60 p-3">
@@ -666,7 +695,7 @@ function Editor({ b, nameInput, canLeft, canRight, onName, onFrets, onVoicing, o
         <Fretboard frets={b.frets} root={rootOf(b.name, b.frets)} onChange={onFrets} />
       </div>
       <p className="mt-2 mb-0 text-[0.8rem] text-dim">
-        {tones.length ? `Notes, low to high: ${tones.join(' ')}` : 'Every string is muted.'}
+        {tones.length ? `Notes${capo ? ` with capo ${capo}` : ''}, low to high: ${tones.join(' ')}` : 'Every string is muted.'}
         {spelled && spelled !== b.name ? ` · these notes spell ${spelled}` : ''}
         {!chord && b.name ? ' · I don’t know this chord name, so set the frets by hand' : ''}
       </p>
